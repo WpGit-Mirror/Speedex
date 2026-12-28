@@ -79,6 +79,11 @@ require_once dirname( __DIR__ ) . '/src/includes/PageCache/Purge.php';
 require_once dirname( __DIR__ ) . '/src/includes/PageCache/Preload.php';
 require_once dirname( __DIR__ ) . '/src/includes/PageCache/Installer.php';
 require_once dirname( __DIR__ ) . '/src/includes/PageCache/PageCacheManager.php';
+require_once dirname( __DIR__ ) . '/src/includes/Optimize/Minify.php';
+require_once dirname( __DIR__ ) . '/src/includes/Optimize/Combine.php';
+require_once dirname( __DIR__ ) . '/src/includes/Optimize/UsedCss.php';
+require_once dirname( __DIR__ ) . '/src/includes/Optimize/ScriptOptimizer.php';
+require_once dirname( __DIR__ ) . '/src/includes/Optimize/FontsAndHints.php';
 
 $passed = 0;
 $failed = 0;
@@ -315,6 +320,120 @@ speedex_assert( false === $pcm->can_cache_response( '<!doctype html><html><body>
 speedex_assert( false === $pcm->can_cache_response( '{"ok":true}', 200 ), 'rejects JSON response body' );
 speedex_assert( false === $pcm->can_cache_response( '', 200 ), 'rejects empty response body' );
 speedex_assert( false === $pcm->is_dynamic_woocommerce_page(), 'returns false when WooCommerce conditionals unavailable' );
+
+// --- Optimize Minify tests ---
+$minify = new \Speedex\Optimize\Minify();
+$html_in = "<!doctype html>\n<html>\n  <!-- comment -->\n  <body>\n    <p>Hello   world</p>\n    <pre>keep   spaces\n  here</pre>\n  </body>\n</html>";
+$html_out = $minify->minify_html( $html_in );
+speedex_assert( false === strpos( $html_out, '<!-- comment -->' ), 'minify_html strips standard comments' );
+speedex_assert( false !== strpos( $html_out, "<pre>keep   spaces\n  here</pre>" ), 'minify_html preserves pre block whitespace' );
+
+$css_in = "/* header */ body { color: #fff; background: #000; }\n@media screen and (min-width: 768px) { .a { content: \"a : b\"; } }";
+$css_out = $minify->minify_css( $css_in );
+speedex_assert( false === strpos( $css_out, '/* header */' ), 'minify_css removes comments' );
+speedex_assert( false !== strpos( $css_out, 'and (min-width:768px)' ), 'minify_css preserves media query space after and' );
+speedex_assert( false !== strpos( $css_out, '"a : b"' ), 'minify_css preserves string literal contents' );
+speedex_assert( false !== strpos( $css_out, 'background:#000}' ), 'minify_css drops trailing semicolon before brace' );
+
+$js_in = "/* block */\n// line comment\nconst url = \"https://example.com\";\nfunction hi() {   return   1; }\n";
+$js_out = $minify->minify_js( $js_in );
+speedex_assert( false === strpos( $js_out, '/* block */' ), 'minify_js removes block comments' );
+speedex_assert( false === strpos( $js_out, '// line comment' ), 'minify_js removes standalone line comments' );
+speedex_assert( false !== strpos( $js_out, '"https://example.com"' ), 'minify_js preserves URLs inside strings' );
+
+// --- Optimize Combine tests ---
+$combine = new \Speedex\Optimize\Combine( $minify );
+$css_combined = $combine->combine_css(
+	array(
+		array( 'id' => 'theme.css', 'content' => '@import url("a.css"); body { margin: 0; }' ),
+		array( 'id' => 'skip-me.css', 'content' => '.skip { color: red; }' ),
+		array( 'id' => 'extra.css', 'content' => '.x { padding: 4px; }' ),
+	),
+	array( 'skip-me' ),
+	true
+);
+speedex_assert( array( 'theme.css', 'extra.css' ) === $css_combined['included'], 'combine_css includes eligible stylesheets' );
+speedex_assert( array( 'skip-me.css' ) === $css_combined['skipped'], 'combine_css skips excluded stylesheet' );
+speedex_assert( 0 === strpos( $css_combined['combined'], '@import url("a.css");' ), 'combine_css hoists @import rules to top' );
+
+$js_combined = $combine->combine_js(
+	array(
+		array( 'id' => 'a.js', 'content' => 'const a = 1' ),
+		array( 'id' => 'jquery.js', 'content' => 'window.jQ = true;' ),
+		array( 'id' => 'b.js', 'content' => 'const b = 2' ),
+	),
+	array( 'jquery' ),
+	true
+);
+speedex_assert( array( 'a.js', 'b.js' ) === $js_combined['included'], 'combine_js includes eligible scripts' );
+speedex_assert( array( 'jquery.js' ) === $js_combined['skipped'], 'combine_js skips excluded script' );
+speedex_assert( "const a = 1;\nconst b = 2;" === $js_combined['combined'], 'combine_js separates scripts with semicolons' );
+
+// --- Optimize UsedCss tests ---
+$rucss = new \Speedex\Optimize\UsedCss();
+$sample_html = '<html><body><header id="top" class="hero"><h1 class="title">Speed</h1></header></body></html>';
+$sample_css = '
+	.hero { padding: 20px; }
+	.unused-card { color: red; }
+	.force-keep { display: block; }
+	#top:hover { opacity: 0.9; }
+	@media (min-width: 768px) { .title { font-size: 2rem; } .gone { display: none; } }
+	@font-face { font-family: "Test"; src: url(t.woff2); }
+';
+$pruned = $rucss->prune_css( $sample_css, $sample_html, array( '.force-keep' ) );
+speedex_assert( false !== strpos( $pruned, '.hero{' ), 'UsedCss keeps used class' );
+speedex_assert( false === strpos( $pruned, '.unused-card' ), 'UsedCss drops unused class' );
+speedex_assert( false !== strpos( $pruned, '.force-keep{' ), 'UsedCss preserves safelisted selector' );
+speedex_assert( false !== strpos( $pruned, '#top:hover{' ), 'UsedCss keeps used ID with pseudo-class' );
+speedex_assert( false !== strpos( $pruned, '.title{' ) && false === strpos( $pruned, '.gone' ), 'UsedCss prunes inside @media blocks' );
+speedex_assert( false !== strpos( $pruned, '@font-face{' ), 'UsedCss preserves @font-face rules' );
+
+$link_tag = '<link rel="stylesheet" href="https://example.com/theme.css">';
+speedex_assert( false !== strpos( $rucss->rewrite_stylesheet_tag( $link_tag, 'async' ), 'rel="preload"' ), 'rewrite async converts to preload' );
+speedex_assert( false !== strpos( $rucss->rewrite_stylesheet_tag( $link_tag, 'delay' ), 'data-speedex-href=' ), 'rewrite delay defers href' );
+speedex_assert( '' === $rucss->rewrite_stylesheet_tag( $link_tag, 'remove' ), 'rewrite remove drops stylesheet tag' );
+speedex_assert( $link_tag === $rucss->rewrite_stylesheet_tag( $link_tag, 'remove', array( 'theme.css' ) ), 'rewrite respects exclusions' );
+
+// --- Optimize ScriptOptimizer tests ---
+$scripts = new \Speedex\Optimize\ScriptOptimizer();
+$ext_script = '<script src="https://example.com/app.js"></script>';
+$deferred = $scripts->apply_defer( $ext_script );
+speedex_assert( false !== strpos( $deferred, '<script defer src=' ), 'apply_defer adds defer attribute' );
+speedex_assert( $deferred === $scripts->apply_defer( $deferred ), 'apply_defer does not duplicate defer' );
+speedex_assert( $ext_script === $scripts->apply_defer( $ext_script, array( 'app.js' ) ), 'apply_defer respects exclusions' );
+
+$json_ld = '<script type="application/ld+json">{"@type":"WebSite"}</script>';
+speedex_assert( $json_ld === $scripts->apply_delay( $json_ld ), 'apply_delay skips JSON-LD structured data' );
+
+$delayed = $scripts->apply_delay( $ext_script );
+speedex_assert( false !== strpos( $delayed, 'type="speedex/delayed-js"' ), 'apply_delay sets delayed script type' );
+speedex_assert( false !== strpos( $delayed, 'data-speedex-src="https://example.com/app.js"' ), 'apply_delay swaps src to data-speedex-src' );
+
+speedex_assert( true === $scripts->is_selected_for_delay( 'analytics', array( 'analytics' ), 'home', true ), 'selected script delays on home when scope=home' );
+speedex_assert( false === $scripts->is_selected_for_delay( 'analytics', array( 'analytics' ), 'home', false ), 'selected script skipped off home when scope=home' );
+speedex_assert( true === $scripts->is_selected_for_delay( 'analytics', array( 'analytics' ), 'site', false ), 'selected script delays anywhere when scope=site' );
+
+// --- Optimize FontsAndHints tests ---
+$fonts = new \Speedex\Optimize\FontsAndHints();
+$css_fonts = '@font-face { font-family: "A"; src: url(a.woff2); } @font-face { font-family: "B"; font-display: block; src: url(b.woff2); }';
+$swapped = $fonts->ensure_font_display_swap( $css_fonts );
+speedex_assert( false !== strpos( $swapped, 'src: url(a.woff2); font-display: swap;' ), 'injects font-display: swap when missing' );
+speedex_assert( false !== strpos( $swapped, 'font-display: block;' ), 'preserves explicit font-display declaration' );
+
+$gf_html = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter"><link rel="stylesheet" href="https://example.com/style.css">';
+$no_gf = $fonts->strip_google_fonts( $gf_html );
+speedex_assert( false === strpos( $no_gf, 'fonts.googleapis.com' ), 'strips Google Fonts link' );
+speedex_assert( false !== strpos( $no_gf, 'example.com/style.css' ), 'preserves local stylesheet link' );
+
+$hints = $fonts->build_resource_hints(
+	array( 'https://cdn.example.com/assets', 'https://cdn.example.com/other' ),
+	array( 'https://stats.example.com' ),
+	array( 'https://example.com/fonts/main.woff2' )
+);
+speedex_assert( 3 === count( $hints ), 'builds deduplicated resource hints' );
+speedex_assert( '<link rel="preconnect" href="https://cdn.example.com" crossorigin>' === $hints[0], 'normalizes preconnect origin' );
+speedex_assert( '<link rel="dns-prefetch" href="https://stats.example.com">' === $hints[1], 'builds dns-prefetch hint' );
+speedex_assert( false !== strpos( $hints[2], 'type="font/woff2" crossorigin' ), 'builds WOFF2 preload with crossorigin' );
 
 echo "UNIT TESTS: {$passed} passed, {$failed} failed.\n";
 exit( $failed > 0 ? 1 : 0 );

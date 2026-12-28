@@ -4,7 +4,7 @@ Tags: cache, performance, pagespeed, optimization, core-web-vitals
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 0.2.5
+Stable tag: 0.3.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -42,6 +42,21 @@ Speedex detects your server automatically and is designed for LiteSpeed, Apache,
 No. Speedex does not include telemetry, tracking, or hidden external requests.
 
 == Changelog ==
+
+= 0.3.5 =
+* Phase 3 final verification: re-ran all structural, security, i18n, and archive checks for asset optimization, RUCSS, JS delay/defer, and font/resource hints.
+
+= 0.3.4 =
+* Added `Optimize\FontsAndHints` for automatic `font-display: swap`, Google Fonts stripping, WOFF2 font preloading, and validated `preconnect`/`dns-prefetch`/`preload` resource hints.
+
+= 0.3.3 =
+* Added `Optimize\ScriptOptimizer` (`defer`, `delay` until first interaction, and scoped `Selected Scripts` mode) and human-readable zero-dependency `assets/js/delay.js` loader supporting both delayed scripts and deferred stylesheets.
+
+= 0.3.2 =
+* Added `Optimize\UsedCss` (RUCSS) engine for unused CSS pruning with selector `safelist`, nested `@media`/`@supports` support, `@font-face`/`@keyframes` preservation, and `delay` / `async` / `remove` stylesheet delivery modes.
+
+= 0.3.1 =
+* Added zero-dependency HTML, CSS, and JS minifiers (`Optimize\Minify`) and smart asset combiner (`Optimize\Combine`) with `@import`/`@charset` hoisting, exclusion filtering, and safe JS semicolon boundaries.
 
 = 0.2.5 =
 * Phase 2 final verification: re-ran all structural, security, i18n, forbidden-term, and archive checks for the multi-server caching engine.
