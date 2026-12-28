@@ -114,7 +114,7 @@ final class HtaccessManager {
 	 */
 	public function remove_block( $existing_content ) {
 		$existing_content = (string) $existing_content;
-		$cleaned          = preg_replace( $this->marker_pattern() . "\r?\n?", '', $existing_content, 1 );
+		$cleaned          = preg_replace( $this->marker_pattern( true ), '', $existing_content, 1 );
 
 		if ( ! is_string( $cleaned ) ) {
 			return $existing_content;
@@ -172,13 +172,15 @@ final class HtaccessManager {
 	/**
 	 * Regex matching the delimited Speedex marker block.
 	 *
+	 * @param bool $include_trailing_newline Whether to consume an optional trailing newline.
 	 * @return string
 	 */
-	private function marker_pattern() {
-		$start = preg_quote( self::MARKER_START, '/' );
-		$end   = preg_quote( self::MARKER_END, '/' );
+	private function marker_pattern( $include_trailing_newline = false ) {
+		$start  = preg_quote( self::MARKER_START, '/' );
+		$end    = preg_quote( self::MARKER_END, '/' );
+		$suffix = $include_trailing_newline ? '\r?\n?' : '';
 
-		return '/' . $start . '[\s\S]*?' . $end . '/';
+		return '/' . $start . '[\s\S]*?' . $end . $suffix . '/';
 	}
 
 	/**
