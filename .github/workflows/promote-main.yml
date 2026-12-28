@@ -1,0 +1,55 @@
+name: Promote to main
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type PROMOTE to publish src/ contents + LICENSE + README.md to main'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  promote:
+    if: github.event.inputs.confirm == 'PROMOTE'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout develop
+        uses: actions/checkout@v4
+        with:
+          ref: develop
+
+      - name: Validate before promoting
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run validation checks
+        run: node tests/validate.js
+
+      - name: Stage clean main tree (src contents + LICENSE + README.md only)
+        run: |
+          rm -rf /tmp/speedex-main-stage
+          mkdir -p /tmp/speedex-main-stage
+          cp -R src/. /tmp/speedex-main-stage/
+          cp LICENSE /tmp/speedex-main-stage/LICENSE
+          cp README.md /tmp/speedex-main-stage/README.md
+
+      - name: Update main branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout main
+          find . -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
+          cp -R /tmp/speedex-main-stage/. .
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to promote."
+          else
+            VERSION=$(grep -m1 "Version:" speedex.php | sed -E 's/.*Version:[[:space:]]*([^[:space:]]+).*/\1/')
+            git commit -m "Release ${VERSION:-update}"
+            git push origin main
+          fi

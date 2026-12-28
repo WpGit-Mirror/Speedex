@@ -1,0 +1,63 @@
+name: Release Speedex.zip
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag name (e.g. v1.0.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - name: Determine version and stage Speedex.zip
+        id: meta
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          VERSION="${TAG#v}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+          rm -rf /tmp/speedex-build Speedex.zip
+          mkdir -p /tmp/speedex-build/speedex
+          if [ -d "src" ]; then
+            cp -R src/. /tmp/speedex-build/speedex/
+          else
+            find . -mindepth 1 -maxdepth 1 ! -name '.git' ! -name 'README.md' ! -name 'LICENSE' ! -name '.github' ! -name 'tests' ! -name 'docs' -exec cp -R {} /tmp/speedex-build/speedex/ \;
+          fi
+          cp LICENSE /tmp/speedex-build/speedex/LICENSE
+
+          (cd /tmp/speedex-build && zip -r "${GITHUB_WORKSPACE}/Speedex.zip" speedex)
+
+          # Extract changelog section for release notes if available.
+          README_FILE="src/readme.txt"
+          [ -f "$README_FILE" ] || README_FILE="readme.txt"
+          awk -v ver="$VERSION" '
+            $0 ~ "^= " ver " =" { flag=1; next }
+            /^= / { if (flag) exit }
+            flag { print }
+          ' "$README_FILE" > /tmp/release-notes.md
+          if [ ! -s /tmp/release-notes.md ]; then
+            echo "Release ${TAG}" > /tmp/release-notes.md
+          fi
+
+      - name: Create or update GitHub Release with Speedex.zip
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: Speedex ${{ steps.meta.outputs.version }}
+          body_path: /tmp/release-notes.md
+          files: Speedex.zip

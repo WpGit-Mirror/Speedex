@@ -1,0 +1,43 @@
+name: Deploy to WordPress.org SVN
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to deploy to WordPress.org SVN (e.g. v1.0.0)'
+        required: true
+        type: string
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - name: Prepare WordPress.org package (POT only in languages/)
+        run: |
+          rm -rf /tmp/wporg-build
+          mkdir -p /tmp/wporg-build
+          if [ -d "src" ]; then
+            cp -R src/. /tmp/wporg-build/
+          else
+            find . -mindepth 1 -maxdepth 1 ! -name '.git' ! -name 'README.md' ! -name 'LICENSE' ! -name '.github' ! -name 'tests' ! -name 'docs' -exec cp -R {} /tmp/wporg-build/ \;
+          fi
+          # Keep only speedex.pot inside languages/ for WordPress.org (GlotPress manages locales).
+          if [ -d "/tmp/wporg-build/languages" ]; then
+            find /tmp/wporg-build/languages -type f ! -name 'speedex.pot' ! -name 'index.php' -delete
+          fi
+
+      - name: Deploy to WordPress.org plugin directory
+        uses: 10up/action-wordpress-plugin-deploy@stable
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SLUG: speedex
+          BUILD_DIR: /tmp/wporg-build

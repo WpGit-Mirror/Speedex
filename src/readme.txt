@@ -1,0 +1,57 @@
+=== Speedex ===
+Contributors: speedex
+Tags: cache, performance, pagespeed, optimization, core-web-vitals
+Requires at least: 5.8
+Tested up to: 6.7
+Requires PHP: 7.4
+Stable tag: 0.1.4
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Free, open-source WordPress caching and Core Web Vitals optimization with full LiteSpeed, Apache, and Nginx support.
+
+== Description ==
+
+Speedex is a completely free, lightweight, and open-source caching and performance optimization plugin for WordPress. It combines a simple, accessible admin experience with multi-server caching support for **LiteSpeed**, **Apache**, and **Nginx**, while targeting every major **PageSpeed Insights** and **Core Web Vitals** metric (`LCP`, `INP`, `TBT`, `CLS`, `FCP`, and `TTFB`).
+
+Key design principles:
+
+* 100% free and GPLv2 or later licensed — no paywalls, no artificial limits, no obfuscated code.
+* Zero tracking, zero forced branding, and zero mandatory external SaaS services.
+* Built to pass WordPress.org Plugin Check (PCP) and WordPress Coding Standards.
+* English primary language, 100% translation-ready with full Persian (`fa_IR`) localization support.
+
+== Installation ==
+
+1. Upload the `speedex` folder to the `/wp-content/plugins/` directory, or install the plugin ZIP through the WordPress **Plugins > Add New** screen.
+2. Activate the plugin through the **Plugins** menu in WordPress.
+3. Configure caching and optimization settings from the Speedex admin panel.
+
+== Frequently Asked Questions ==
+
+= Is Speedex completely free? =
+
+Yes. Speedex is 100% free and open-source under GPLv2 or later with no paid locks or trial limitations.
+
+= Which web servers are supported? =
+
+Speedex detects your server automatically and is designed for LiteSpeed, Apache, and Nginx environments.
+
+= Does Speedex collect or send any user data? =
+
+No. Speedex does not include telemetry, tracking, or hidden external requests.
+
+== Changelog ==
+
+= 0.1.4 =
+* Phase 1 final verification: re-ran all structural, security, i18n, workflow, and archive checks.
+
+= 0.1.3 =
+* Added reusable Gettext `.po` to `.mo` compiler (`tests/compile-mo.js`) and local date-partitioned archive packager (`tests/archive.ps1`).
+
+= 0.1.2 =
+* Added local validation and standalone unit test suite (`tests/validate.js`, `tests/unit.php`).
+* Added GitHub Actions workflows for CI (PHP 7.4–8.4 lint & tests), safe promotion of `src/` contents to `main`, `Speedex.zip` release packaging, and automated WordPress.org SVN deployment.
+
+= 0.1.1 =
+* Initial core scaffold: plugin header, PSR-4 autoloader, Plugin bootstrap, Settings schema, ServerDetector, uninstall cleanup, readme.txt, and initial Persian (`fa_IR`) translation files.
