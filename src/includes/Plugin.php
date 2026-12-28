@@ -7,6 +7,10 @@
 
 namespace Speedex;
 
+use Speedex\PageCache\Installer;
+use Speedex\PageCache\PageCacheManager;
+use Speedex\Server\HtaccessManager;
+use Speedex\Server\LiteSpeedHeaders;
 use Speedex\Server\ServerDetector;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -38,6 +42,20 @@ final class Plugin {
 	 * @var ServerDetector|null
 	 */
 	private $server = null;
+
+	/**
+	 * LiteSpeed header manager.
+	 *
+	 * @var LiteSpeedHeaders|null
+	 */
+	private $litespeed = null;
+
+	/**
+	 * Page cache lifecycle manager.
+	 *
+	 * @var PageCacheManager|null
+	 */
+	private $page_cache = null;
 
 	/**
 	 * Whether the plugin has already booted.
@@ -77,6 +95,12 @@ final class Plugin {
 
 		// Load translations on init to stay compliant with WordPress 6.7+ JIT rules.
 		add_action( 'init', array( $this, 'load_textdomain' ), 0 );
+
+		// Emit native LiteSpeed cache headers on front-end requests when active.
+		add_action( 'send_headers', array( $this, 'maybe_send_litespeed_headers' ), 5 );
+
+		// Register page cache lifecycle, automatic purge, and preload hooks.
+		$this->page_cache()->register_hooks();
 	}
 
 	/**
@@ -119,6 +143,69 @@ final class Plugin {
 	}
 
 	/**
+	 * Retrieve the LiteSpeedHeaders instance.
+	 *
+	 * @return LiteSpeedHeaders
+	 */
+	public function litespeed() {
+		if ( null === $this->litespeed ) {
+			$this->litespeed = new LiteSpeedHeaders();
+		}
+
+		return $this->litespeed;
+	}
+
+	/**
+	 * Retrieve the PageCacheManager instance.
+	 *
+	 * @return PageCacheManager
+	 */
+	public function page_cache() {
+		if ( null === $this->page_cache ) {
+			$this->page_cache = new PageCacheManager( $this->settings() );
+		}
+
+		return $this->page_cache;
+	}
+
+	/**
+	 * Emit native LiteSpeed cache headers when page cache and LiteSpeed mode are active.
+	 *
+	 * @return void
+	 */
+	public function maybe_send_litespeed_headers() {
+		if ( is_admin() || ! $this->litespeed()->is_active( $this->server(), $this->settings() ) ) {
+			return;
+		}
+
+		$is_logged_in = is_user_logged_in();
+		$cacheable    = ! $is_logged_in || (bool) $this->settings()->get( 'cache_logged_in', false );
+		$ttl_hours    = (int) $this->settings()->get( 'cache_lifespan', 10 );
+		$ttl_seconds  = max( 60, $ttl_hours * 3600 );
+
+		$tags = array( 'all' );
+		if ( is_front_page() ) {
+			$tags[] = 'front';
+		} elseif ( is_singular() ) {
+			$post_id = get_queried_object_id();
+			if ( $post_id > 0 ) {
+				$tags[] = 'post_' . $post_id;
+			}
+		}
+
+		$headers = $this->litespeed()->get_response_headers(
+			array(
+				'cacheable'   => $cacheable,
+				'ttl_seconds' => $ttl_seconds,
+				'is_public'   => ! $is_logged_in,
+				'tags'        => $tags,
+			)
+		);
+
+		$this->litespeed()->emit_headers( $headers );
+	}
+
+	/**
 	 * Plugin activation callback.
 	 *
 	 * @return void
@@ -143,6 +230,17 @@ final class Plugin {
 
 		foreach ( $cron_hooks as $hook ) {
 			wp_clear_scheduled_hook( $hook );
+		}
+
+		// Safely remove only Speedex rules from .htaccess and drop-in when present.
+		if ( defined( 'ABSPATH' ) ) {
+			$htaccess = new HtaccessManager();
+			$htaccess->remove( trailingslashit( ABSPATH ) . '.htaccess' );
+		}
+
+		if ( defined( 'WP_CONTENT_DIR' ) ) {
+			$installer = new Installer();
+			$installer->uninstall( trailingslashit( WP_CONTENT_DIR ) . 'advanced-cache.php' );
 		}
 	}
 }

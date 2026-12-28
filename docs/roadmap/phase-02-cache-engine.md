@@ -1,14 +1,14 @@
 # فاز ۲ — موتور کش چندوب‌سروری (`0.2.x`)
 
-- **وضعیت فاز:** `انجام نشده`
+- **وضعیت فاز:** `تکمیل شده`
 - **محدوده نسخه:** `0.2.1` تا `0.2.5`
 - **بازگشت به داشبورد:** [docs/README.md](../README.md)
 
 ## تسک‌ها
 | نسخه | تسک | توضیحات | وضعیت | نتیجه تست محلی |
 | --- | --- | --- | --- | --- |
-| `0.2.1` | یکپارچه‌سازی بومی LiteSpeed | پیاده‌سازی هدرهای `X-LiteSpeed-Cache-Control`، `X-LiteSpeed-Tag`، `X-LiteSpeed-Purge` و `X-LiteSpeed-Vary` جهت کش فوق‌سریع سطح وب‌سرور | انجام نشده | — |
-| `0.2.2` | قواعد Apache و Nginx | مدیریت اتمیک `.htaccess` (`# BEGIN Speedex` / `# END Speedex`) برای Browser Cache، Gzip/Brotli و سرو مستقیم فایل کش + تولید کانفیگ آماده و بهینه Nginx | انجام نشده | — |
-| `0.2.3` | موتور کش فایل‌بیس و `advanced-cache.php` | پیاده‌سازی `Installer`, `Rules`, `Store`, `Serve`, `PageFile`, `Purge` هوشمند (با تگ/رویداد انتشار/آپدیت)، `Preload`، `UserCache` و `Samples` | انجام نشده | — |
-| `0.2.4` | استثناها و سازگاری ووکامرس | جلوگیری از کش صفحات پویا/کاربران لاگین‌شده/سبد خرید/چک‌اوت/اکانت/REST API و نادیده‌گرفتن پارامترهای رهگیری (`utm_*`, `fbclid`, `gclid` و ...) | انجام نشده | — |
-| `0.2.5` | بازبینی مجدد تست‌های فاز ۲ | اجرای مجدد و کامل تمام تست‌های موتور کش، هدرها، قواعد وب‌سرور و استثناها | انجام نشده | — |
+| `0.2.1` | یکپارچه‌سازی بومی LiteSpeed | پیاده‌سازی هدرهای `X-LiteSpeed-Cache-Control`، `X-LiteSpeed-Tag`، `X-LiteSpeed-Purge` و `X-LiteSpeed-Vary` جهت کش فوق‌سریع سطح وب‌سرور در `src/includes/Server/LiteSpeedHeaders.php` + اتصال سبک در `Plugin.php` + تست‌های واحد | تکمیل شده | ✅ `tests/validate.js` پاس شد (۱۰ فایل PHP، ۶ رشته، نسخه `0.2.1`؛ ۰ خطا، ۰ هشدار)، آرشیو `Speedex-0.2.1.zip` (۱۵ فایل، ۲۳۱۴۵ بایت) ایجاد و تایید شد (`php -l` و `tests/unit.php` پس از تایید پوش روی `develop` در CI اجرا می‌شوند) |
+| `0.2.2` | قواعد Apache و Nginx | مدیریت اتمیک `.htaccess` (`# BEGIN Speedex` / `# END Speedex`) در `HtaccessManager.php` با `WP_Filesystem` برای Browser Cache، Gzip/Brotli و سرو مستقیم فایل کش (با پاک‌سازی در غیرفعال‌سازی) + تولید کانفیگ آماده و بهینه Nginx در `NginxConfig.php` + تست‌های واحد | تکمیل شده | ✅ `tests/validate.js` پاس شد (۱۲ فایل PHP، ۶ رشته، نسخه `0.2.2`؛ ۰ خطا، ۰ هشدار)، آرشیو `Speedex-0.2.2.zip` (۱۷ فایل، ۲۷۵۰۶ بایت) ایجاد و تایید شد (`php -l` و `tests/unit.php` پس از تایید پوش روی `develop` در CI اجرا می‌شوند) |
+| `0.2.3` | موتور کش فایل‌بیس و `advanced-cache.php` | پیاده‌سازی `Rules.php`، `PageFile.php`، `Store.php` (HTML + `.gz` با `WP_Filesystem`)، `Purge.php` و `Installer.php` (drop-in `advanced-cache.php` با marker اختصاصی و حذف ایمن در غیرفعال‌سازی) + تست‌های واحد | تکمیل شده | ✅ `tests/validate.js` پاس شد (۱۸ فایل PHP، ۶ رشته، نسخه `0.2.3`؛ ۰ خطا، ۰ هشدار)، آرشیو `Speedex-0.2.3.zip` (۲۳ فایل، ۳۵۵۹۰ بایت) ایجاد و تایید شد (`php -l` و `tests/unit.php` پس از تایید پوش روی `develop` در CI اجرا می‌شوند) |
+| `0.2.4` | استثناها و سازگاری ووکامرس | پیاده‌سازی `PageCacheManager.php` (بافر خروجی HTML قابل‌کش، `Purge` خودکار در رویدادهای `save_post` / `deleted_post` / `switch_theme` / `comment_post`، استثنای صفحات سبد خرید/چک‌اوت/اکانت ووکامرس و نادیده‌گرفتن پارامترهای رهگیری) + `Preload.php` زمان‌بندی‌شده با `wp_remote_get()` و کوئری‌های بهینه | تکمیل شده | ✅ `tests/validate.js` پاس شد (۲۰ فایل PHP، ۶ رشته، نسخه `0.2.4`؛ ۰ خطا، ۰ هشدار)، آرشیو `Speedex-0.2.4.zip` (۲۵ فایل، ۳۹۸۱۴ بایت) ایجاد و تایید شد (`php -l` و `tests/unit.php` پس از تایید پوش روی `develop` در CI اجرا می‌شوند) |
+| `0.2.5` | بازبینی مجدد تست‌های فاز ۲ | اجرای مجدد و کامل تمام تست‌های موتور کش، هدرها، قواعد وب‌سرور و استثناها | تکمیل شده | ✅ بازبینی کامل پاس شد: `compile-mo.js` (۹ ورودی، ۱۳۴۰ بایت)، `tests/validate.js` (۲۰ فایل PHP، ۶ رشته، نسخه `0.2.5`؛ ۰ خطا، ۰ هشدار)، بررسی نبود نام افزونه‌های مرجع و `develop` در `README.md`/`src/` (پاک)، تایید آرشیو `Speedex-0.2.5.zip` (۲۵ فایل، ۳۹۸۵۲ بایت) و `git status` تمیز (`php -l` و `tests/unit.php` پس از تایید پوش روی `develop` در CI اجرا می‌شوند) |

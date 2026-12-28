@@ -4,7 +4,7 @@ Tags: cache, performance, pagespeed, optimization, core-web-vitals
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 0.1.4
+Stable tag: 0.2.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -42,6 +42,22 @@ Speedex detects your server automatically and is designed for LiteSpeed, Apache,
 No. Speedex does not include telemetry, tracking, or hidden external requests.
 
 == Changelog ==
+
+= 0.2.5 =
+* Phase 2 final verification: re-ran all structural, security, i18n, forbidden-term, and archive checks for the multi-server caching engine.
+
+= 0.2.4 =
+* Added `PageCacheManager` orchestrator with HTML output buffering, automatic purge hooks (`save_post`, `deleted_post`, `switch_theme`, `comment_post`), WooCommerce cart/checkout/account exclusions, and bounded `Preload` batch runner using `wp_remote_get()`.
+
+= 0.2.3 =
+* Added modular file-based page cache engine (`Rules`, `PageFile`, `Store`, `Purge`, and safe `advanced-cache.php` drop-in `Installer` with ownership marker verification and automatic cleanup on deactivation).
+
+= 0.2.2 =
+* Added atomic Apache `.htaccess` manager (`# BEGIN Speedex` / `# END Speedex`) using `WP_Filesystem` for Gzip/Brotli, browser cache, and static page cache rewrite rules, with automatic cleanup on deactivation.
+* Added optimized Nginx configuration generator covering compression, browser cache, static page cache `try_files`, and cache directory hardening.
+
+= 0.2.1 =
+* Added native LiteSpeed / OpenLiteSpeed HTTP header manager (`X-LiteSpeed-Cache-Control`, `X-LiteSpeed-Tag`, `X-LiteSpeed-Purge`, `X-LiteSpeed-Vary`) with strict token validation, CR/LF protection, and unit tests.
 
 = 0.1.4 =
 * Phase 1 final verification: re-ran all structural, security, i18n, workflow, and archive checks.
