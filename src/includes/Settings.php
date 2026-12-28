@@ -262,6 +262,25 @@ final class Settings {
 				'type'    => 'bool',
 				'default' => false,
 			),
+			'image_convert_auto'         => array(
+				'type'    => 'bool',
+				'default' => false,
+			),
+			'image_convert_format'       => array(
+				'type'    => 'choice',
+				'default' => 'webp',
+				'choices' => array( 'webp', 'avif' ),
+			),
+			'image_convert_quality'      => array(
+				'type'    => 'int',
+				'default' => 88,
+				'min'     => 60,
+				'max'     => 100,
+			),
+			'image_convert_skip_larger'  => array(
+				'type'    => 'bool',
+				'default' => true,
+			),
 			'cdn_enabled'                => array(
 				'type'    => 'bool',
 				'default' => false,
@@ -305,6 +324,18 @@ final class Settings {
 			'db_optimize_tables'         => array(
 				'type'    => 'bool',
 				'default' => false,
+			),
+			'db_innodb_enabled'          => array(
+				'type'    => 'bool',
+				'default' => false,
+			),
+			'db_orphan_scan_enabled'     => array(
+				'type'    => 'bool',
+				'default' => false,
+			),
+			'db_require_backup_confirm'  => array(
+				'type'    => 'bool',
+				'default' => true,
 			),
 			'db_schedule'                => array(
 				'type'    => 'choice',

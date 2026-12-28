@@ -7,6 +7,7 @@
 
 namespace Speedex;
 
+use Speedex\Media\ImageConverter;
 use Speedex\PageCache\Installer;
 use Speedex\PageCache\PageCacheManager;
 use Speedex\Server\HtaccessManager;
@@ -58,6 +59,13 @@ final class Plugin {
 	private $page_cache = null;
 
 	/**
+	 * Local WebP/AVIF image converter.
+	 *
+	 * @var ImageConverter|null
+	 */
+	private $image_converter = null;
+
+	/**
 	 * Whether the plugin has already booted.
 	 *
 	 * @var bool
@@ -101,6 +109,9 @@ final class Plugin {
 
 		// Register page cache lifecycle, automatic purge, and preload hooks.
 		$this->page_cache()->register_hooks();
+
+		// Register automatic WebP/AVIF conversion hook on media uploads when enabled.
+		$this->image_converter()->register_hooks();
 	}
 
 	/**
@@ -166,6 +177,19 @@ final class Plugin {
 		}
 
 		return $this->page_cache;
+	}
+
+	/**
+	 * Retrieve the ImageConverter instance.
+	 *
+	 * @return ImageConverter
+	 */
+	public function image_converter() {
+		if ( null === $this->image_converter ) {
+			$this->image_converter = new ImageConverter( $this->settings() );
+		}
+
+		return $this->image_converter;
 	}
 
 	/**

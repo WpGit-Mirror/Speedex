@@ -84,6 +84,11 @@ require_once dirname( __DIR__ ) . '/src/includes/Optimize/Combine.php';
 require_once dirname( __DIR__ ) . '/src/includes/Optimize/UsedCss.php';
 require_once dirname( __DIR__ ) . '/src/includes/Optimize/ScriptOptimizer.php';
 require_once dirname( __DIR__ ) . '/src/includes/Optimize/FontsAndHints.php';
+require_once dirname( __DIR__ ) . '/src/includes/Media/LazyLoad.php';
+require_once dirname( __DIR__ ) . '/src/includes/Media/LcpOptimizer.php';
+require_once dirname( __DIR__ ) . '/src/includes/Media/ClsOptimizer.php';
+require_once dirname( __DIR__ ) . '/src/includes/Media/CdnAndModernImages.php';
+require_once dirname( __DIR__ ) . '/src/includes/Media/ImageConverter.php';
 
 $passed = 0;
 $failed = 0;
@@ -434,6 +439,117 @@ speedex_assert( 3 === count( $hints ), 'builds deduplicated resource hints' );
 speedex_assert( '<link rel="preconnect" href="https://cdn.example.com" crossorigin>' === $hints[0], 'normalizes preconnect origin' );
 speedex_assert( '<link rel="dns-prefetch" href="https://stats.example.com">' === $hints[1], 'builds dns-prefetch hint' );
 speedex_assert( false !== strpos( $hints[2], 'type="font/woff2" crossorigin' ), 'builds WOFF2 preload with crossorigin' );
+
+// --- Media LazyLoad tests ---
+$lazy = new \Speedex\Media\LazyLoad();
+$imgs_html = '<img src="hero.jpg"><img src="second.jpg" srcset="second-2x.jpg 2x"><img class="skip-lazy" src="logo.png">';
+$lazy_out = $lazy->lazy_images( $imgs_html, 1 );
+speedex_assert( false !== strpos( $lazy_out, '<img src="hero.jpg">' ), 'lazy_images keeps first image eager for LCP' );
+speedex_assert( false !== strpos( $lazy_out, 'data-speedex-src="second.jpg"' ), 'lazy_images defers below-the-fold image' );
+speedex_assert( false !== strpos( $lazy_out, 'data-speedex-srcset="second-2x.jpg 2x"' ), 'lazy_images defers srcset' );
+speedex_assert( false !== strpos( $lazy_out, '<img class="skip-lazy" src="logo.png">' ), 'lazy_images respects skip-lazy class' );
+
+$iframe_html = '<iframe src="https://example.com/map"></iframe>';
+speedex_assert( false !== strpos( $lazy->lazy_iframes( $iframe_html ), 'data-speedex-src="https://example.com/map"' ), 'lazy_iframes defers iframe src' );
+
+$yt_html = '<iframe width="560" height="315" src="https://www.youtube.com/embed/dQw4w9WgXcQ"></iframe>';
+$yt_out = $lazy->apply_youtube_facade( $yt_html );
+speedex_assert( false !== strpos( $yt_out, 'speedex-yt-facade' ) && false !== strpos( $yt_out, 'dQw4w9WgXcQ' ), 'apply_youtube_facade replaces embed with lightweight facade' );
+
+$bg_html = '<div style="color:#fff; background-image: url(https://example.com/bg.jpg);">Hi</div>';
+$bg_out = $lazy->lazy_backgrounds( $bg_html );
+speedex_assert( false !== strpos( $bg_out, 'data-speedex-bg="https://example.com/bg.jpg"' ), 'lazy_backgrounds defers inline background-image' );
+
+// --- Media LcpOptimizer tests ---
+$lcp = new \Speedex\Media\LcpOptimizer();
+$lcp_html = '<img src="https://example.com/icon.png"><img class="wp-post-image" loading="lazy" src="https://example.com/hero.jpg">';
+speedex_assert( 'https://example.com/hero.jpg' === $lcp->discover_lcp_image( $lcp_html ), 'discover_lcp_image prioritizes wp-post-image' );
+
+$boosted = $lcp->boost_lcp_image( $lcp_html, 'https://example.com/hero.jpg' );
+speedex_assert( false !== strpos( $boosted, 'fetchpriority="high"' ) && false === strpos( $boosted, 'loading="lazy"' ), 'boost_lcp_image sets fetchpriority=high and removes lazy' );
+
+$woo_html = '<div class="woocommerce-product-gallery"><div class="woocommerce-product-gallery__image"><img loading="lazy" src="https://example.com/prod-1.jpg"></div><div class="woocommerce-product-gallery__image"><img loading="lazy" src="https://example.com/prod-2.jpg"></div></div>';
+$woo_out = $lcp->boost_product_gallery( $woo_html );
+speedex_assert( 1 === substr_count( $woo_out, 'fetchpriority="high"' ), 'boost_product_gallery boosts only first product image' );
+
+$hint = $lcp->build_preload_hint( 'https://example.com/hero.jpg', 'https://example.com/hero-2x.jpg 2x', '100vw' );
+speedex_assert( false !== strpos( $hint, 'rel="preload" as="image"' ) && false !== strpos( $hint, 'imagesrcset=' ), 'build_preload_hint includes imagesrcset and fetchpriority' );
+
+// --- Media ClsOptimizer tests ---
+$cls = new \Speedex\Media\ClsOptimizer();
+$resolver = static function ( $src ) {
+	return 'https://example.com/photo.jpg' === $src ? array( 800, 600 ) : null;
+};
+$cls_html = '<img src="https://example.com/photo.jpg"><img width="100" height="50" src="https://example.com/sized.jpg">';
+$cls_out = $cls->add_missing_image_dimensions( $cls_html, $resolver );
+speedex_assert( false !== strpos( $cls_out, 'width="800" height="600"' ), 'adds missing width/height on image' );
+speedex_assert( 1 === substr_count( $cls_out, 'width="100"' ), 'leaves already-sized image untouched' );
+
+$if_out = $cls->add_missing_iframe_dimensions( '<iframe src="https://example.com/embed"></iframe>', 640, 360 );
+speedex_assert( false !== strpos( $if_out, 'width="640" height="360"' ), 'adds fallback dimensions on iframe' );
+
+$ar_out = $cls->inject_aspect_ratio_style( '<img style="max-width:100%" src="a.jpg">', 16, 9 );
+speedex_assert( false !== strpos( $ar_out, 'style="max-width:100%;aspect-ratio:16/9;"' ), 'appends aspect-ratio to existing style attribute' );
+
+speedex_assert( null === $cls->resolve_local_dimensions( 'https://external.example.net/a.jpg', 'https://example.com/uploads', '/tmp' ), 'refuses remote image URLs' );
+
+// --- Media CdnAndModernImages tests ---
+$modern = new \Speedex\Media\CdnAndModernImages();
+$exists = static function ( $url ) {
+	return in_array(
+		$url,
+		array(
+			'https://example.com/wp-content/uploads/a.jpg.avif',
+			'https://example.com/wp-content/uploads/a.jpg.webp',
+			'https://example.com/wp-content/uploads/b.png.webp',
+		),
+		true
+	);
+};
+$img_html = '<img src="https://example.com/wp-content/uploads/a.jpg"><img src="https://example.com/wp-content/uploads/b.png"><img src="https://example.com/wp-content/uploads/c.jpg">';
+$avif_out = $modern->rewrite_modern_images( $img_html, $exists, 'image/avif,image/webp,*/*' );
+speedex_assert( false !== strpos( $avif_out, 'a.jpg.avif' ), 'prefers AVIF when accepted and present' );
+speedex_assert( false !== strpos( $avif_out, 'b.png.webp' ), 'falls back to WebP when AVIF missing' );
+speedex_assert( false !== strpos( $avif_out, 'c.jpg"' ), 'leaves image untouched when no modern sibling exists' );
+
+$no_support = $modern->rewrite_modern_images( $img_html, $exists, 'text/html' );
+speedex_assert( $img_html === $no_support, 'leaves images untouched when browser lacks AVIF/WebP Accept' );
+
+$cdn_in = '<img src="https://example.com/wp-content/uploads/a.jpg"><a href="https://example.com/about/">About</a><script src="https://example.com/wp-content/themes/t/skip.js"></script>';
+$cdn_out = $modern->rewrite_cdn_urls( $cdn_in, 'https://example.com', 'https://cdn.example.com', \Speedex\Media\CdnAndModernImages::DEFAULT_CDN_DIRS, array( 'skip.js' ) );
+speedex_assert( false !== strpos( $cdn_out, 'https://cdn.example.com/wp-content/uploads/a.jpg' ), 'rewrites uploads asset URL to CDN' );
+speedex_assert( false !== strpos( $cdn_out, 'href="https://example.com/about/"' ), 'does not rewrite normal page links to CDN' );
+speedex_assert( false !== strpos( $cdn_out, 'https://example.com/wp-content/themes/t/skip.js' ), 'respects CDN exclusions' );
+
+// --- Media ImageConverter tests ---
+$converter = new \Speedex\Media\ImageConverter();
+speedex_assert( true === $converter->is_convertible_file( '/uploads/photo.JPG' ), 'JPG is convertible' );
+speedex_assert( true === $converter->is_convertible_file( '/uploads/banner.png' ), 'PNG is convertible' );
+speedex_assert( false === $converter->is_convertible_file( '/uploads/manual.webp' ), 'existing WebP is skipped' );
+speedex_assert( false === $converter->is_convertible_file( '/uploads/icon.svg' ), 'SVG is skipped' );
+speedex_assert( '/uploads/photo.jpg.webp' === $converter->build_target_path( '/uploads/photo.jpg', 'webp' ), 'builds WebP sibling path preserving original' );
+speedex_assert( '/uploads/photo.png.avif' === $converter->build_target_path( '/uploads/photo.png', 'avif' ), 'builds AVIF sibling path preserving original' );
+speedex_assert( '' === $converter->build_target_path( '/uploads/photo.jpg', 'bmp' ), 'rejects unsupported format' );
+speedex_assert( '/var/wp/uploads/2026/12/a.jpg.webp' === $converter->resolve_safe_upload_path( '2026/12/a.jpg.webp', '/var/wp/uploads' ), 'resolves safe upload relative path' );
+speedex_assert( '' === $converter->resolve_safe_upload_path( '../../etc/passwd', '/var/wp/uploads' ), 'blocks path traversal on delete' );
+
+$img_settings = \Speedex\Settings::sanitize(
+	array(
+		'image_convert_auto'        => 1,
+		'image_convert_format'      => 'avif',
+		'image_convert_quality'     => 150,
+		'image_convert_skip_larger' => 1,
+	)
+);
+speedex_assert( true === $img_settings['image_convert_auto'], 'image_convert_auto saved in settings' );
+speedex_assert( 'avif' === $img_settings['image_convert_format'], 'image_convert_format accepts avif' );
+speedex_assert( 100 === $img_settings['image_convert_quality'], 'image_convert_quality clamped to max 100' );
+speedex_assert( true === $img_settings['image_convert_skip_larger'], 'image_convert_skip_larger saved in settings' );
+
+$db_defaults = \Speedex\Settings::defaults();
+speedex_assert( false === $db_defaults['db_innodb_enabled'], 'db_innodb_enabled defaults to false (opt-in)' );
+speedex_assert( false === $db_defaults['db_orphan_scan_enabled'], 'db_orphan_scan_enabled defaults to false (opt-in)' );
+speedex_assert( true === $db_defaults['db_require_backup_confirm'], 'db_require_backup_confirm defaults to true for safety' );
 
 echo "UNIT TESTS: {$passed} passed, {$failed} failed.\n";
 exit( $failed > 0 ? 1 : 0 );

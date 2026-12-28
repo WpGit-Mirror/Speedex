@@ -4,7 +4,7 @@ Tags: cache, performance, pagespeed, optimization, core-web-vitals
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 0.3.5
+Stable tag: 0.4.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -42,6 +42,25 @@ Speedex detects your server automatically and is designed for LiteSpeed, Apache,
 No. Speedex does not include telemetry, tracking, or hidden external requests.
 
 == Changelog ==
+
+= 0.4.6 =
+* Phase 4 final verification: re-ran all structural, security, i18n, and archive checks for lazy load, LCP, CLS, modern image serving, CDN rewriting, and local WebP/AVIF conversion/deletion.
+
+= 0.4.5 =
+* Added `Media\ImageConverter` using the built-in WordPress Image Editor API for auto-on-upload and batch bulk conversion of `JPG`/`JPEG`/`PNG` to `WebP`/`AVIF` (preserving originals, enforcing high quality, and skipping larger outputs), plus safe bulk deletion of exclusively Speedex-created files tracked via `_speedex_converted_files`.
+* Added `image_convert_auto`, `image_convert_format`, `image_convert_quality`, and `image_convert_skip_larger` keys to `Settings::schema()`.
+
+= 0.4.4 =
+* Added `Media\CdnAndModernImages` for AVIF/WebP sibling rewriting (Accept-header aware, prefers AVIF) and optional static asset pull-zone CDN URL rewriting.
+
+= 0.4.3 =
+* Added `Media\ClsOptimizer` to inject missing image/iframe dimensions, append safe `aspect-ratio` rules, and resolve dimensions strictly for local files (never remote URLs).
+
+= 0.4.2 =
+* Added `Media\LcpOptimizer` for LCP image discovery, `fetchpriority="high"` / eager boosting, responsive image preload hints, and WooCommerce first product gallery optimization.
+
+= 0.4.1 =
+* Added `Media\LazyLoad` (smart image/iframe/CSS-background lazy loading with `exclude_first` and YouTube facade) and human-readable zero-dependency `assets/js/lazyload.js` using `IntersectionObserver`.
 
 = 0.3.5 =
 * Phase 3 final verification: re-ran all structural, security, i18n, and archive checks for asset optimization, RUCSS, JS delay/defer, and font/resource hints.

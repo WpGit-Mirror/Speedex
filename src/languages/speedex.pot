@@ -2,7 +2,7 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Speedex 0.3.5\n"
+"Project-Id-Version: Speedex 0.4.6\n"
 "Report-Msgid-Bugs-To: https://github.com/WpGit-Mirror/Speedex/issues\n"
 "POT-Creation-Date: 2026-12-28 20:00+0000\n"
 "MIME-Version: 1.0\n"
@@ -47,4 +47,8 @@ msgstr ""
 
 #: includes/Server/ServerDetector.php
 msgid "Other / Unknown"
+msgstr ""
+
+#: includes/Media/LazyLoad.php
+msgid "Play video"
 msgstr ""
