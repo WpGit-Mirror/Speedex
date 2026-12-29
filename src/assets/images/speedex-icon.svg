@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="speedex-logo-title">
+	<title id="speedex-logo-title">Speedex</title>
+	<defs>
+		<linearGradient id="speedex-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+			<stop offset="0%" stop-color="#047857"/>
+			<stop offset="52%" stop-color="#059669"/>
+			<stop offset="100%" stop-color="#10b981"/>
+		</linearGradient>
+		<linearGradient id="speedex-bolt" x1="0%" y1="0%" x2="0%" y2="100%">
+			<stop offset="0%" stop-color="#ffffff"/>
+			<stop offset="100%" stop-color="#ecfdf5"/>
+		</linearGradient>
+	</defs>
+	<rect x="0" y="0" width="256" height="256" rx="56" fill="url(#speedex-bg)"/>
+	<path d="M0 196L256 0v68L0 256v-60z" fill="#ffffff" fill-opacity="0.08"/>
+	<path d="M38 74h48M24 114h44M34 154h34" stroke="#ffffff" stroke-width="14" stroke-linecap="round" stroke-opacity="0.65"/>
+	<path d="M155 34L68 140h57l-22 82 87-108h-57l22-80z" fill="url(#speedex-bolt)"/>
+	<path d="M192 50l18-16M208 88h20M198 134l15 10" stroke="#a7f3d0" stroke-width="12" stroke-linecap="round"/>
+</svg>

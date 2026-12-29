@@ -365,7 +365,7 @@ final class ImageConverter {
 				'post_status'            => 'any',
 				'posts_per_page'         => $limit,
 				'fields'                 => 'ids',
-				'meta_key'               => self::META_KEY,
+				'meta_key'               => self::META_KEY, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Bounded batch lookup (max 100 IDs, no_found_rows) targeting only Speedex-converted attachments.
 				'no_found_rows'          => true,
 				'update_post_meta_cache' => false,
 				'update_post_term_cache' => false,

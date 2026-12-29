@@ -12,6 +12,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $RootDir = Resolve-Path (Join-Path $PSScriptRoot '..')
@@ -54,12 +55,22 @@ try {
     Copy-Item -Path (Join-Path $SrcDir '*') -Destination $pluginStage -Recurse -Force
     Copy-Item -Path $LicensePath -Destination (Join-Path $pluginStage 'LICENSE') -Force
 
-    [System.IO.Compression.ZipFile]::CreateFromDirectory(
-        $tempStage,
-        $zipPath,
-        [System.IO.Compression.CompressionLevel]::Optimal,
-        $false
-    )
+    $zip = [System.IO.Compression.ZipFile]::Open($zipPath, [System.IO.Compression.ZipArchiveMode]::Create)
+    try {
+        $stagePrefixLen = $tempStage.TrimEnd('\', '/').Length + 1
+        Get-ChildItem -Path $pluginStage -Recurse -File | ForEach-Object {
+            $relPath = $_.FullName.Substring($stagePrefixLen).Replace('\', '/')
+            [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+                $zip,
+                $_.FullName,
+                $relPath,
+                [System.IO.Compression.CompressionLevel]::Optimal
+            ) | Out-Null
+        }
+    }
+    finally {
+        $zip.Dispose()
+    }
 
     $info = Get-Item $zipPath
     Write-Output "Created archive: $zipPath ($($info.Length) bytes)"

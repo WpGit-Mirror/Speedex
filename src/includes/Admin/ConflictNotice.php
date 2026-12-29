@@ -1,0 +1,246 @@
+<?php
+/**
+ * Detects conflicting active caching plugins and displays a dismissible admin warning.
+ *
+ * @package Speedex
+ */
+
+namespace Speedex\Admin;
+
+use Speedex\PageCache\Installer;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Warns site administrators when another caching plugin or foreign drop-in is active alongside Speedex.
+ */
+final class ConflictNotice {
+
+	/**
+	 * User meta key storing the dismissed conflict signature hash.
+	 */
+	const DISMISS_META_KEY = 'speedex_dismissed_cache_conflict';
+
+	/**
+	 * Nonce action used when dismissing the conflict notice.
+	 */
+	const DISMISS_NONCE_ACTION = 'speedex_dismiss_cache_conflict';
+
+	/**
+	 * Known WordPress page-caching and optimization plugin basenames mapped to display names.
+	 *
+	 * @var array<string, string>
+	 */
+	const KNOWN_PLUGINS = array(
+		'wp-rocket/wp-rocket.php'                          => 'WP Rocket',
+		'w3-total-cache/w3-total-cache.php'                => 'W3 Total Cache',
+		'wp-super-cache/wp-cache.php'                      => 'WP Super Cache',
+		'wp-fastest-cache/wpFastestCache.php'              => 'WP Fastest Cache',
+		'litespeed-cache/litespeed-cache.php'              => 'LiteSpeed Cache',
+		'speedino/speedino.php'                            => 'Speedino',
+		'sg-cachepress/sg-cachepress.php'                  => 'SiteGround Optimizer',
+		'cache-enabler/cache-enabler.php'                  => 'Cache Enabler',
+		'breeze/breeze.php'                                => 'Breeze',
+		'hummingbird-performance/wp-hummingbird.php'       => 'Hummingbird',
+		'wp-optimize/wp-optimize.php'                      => 'WP-Optimize',
+		'flying-press/flying-press.php'                    => 'FlyingPress',
+		'comet-cache/comet-cache.php'                      => 'Comet Cache',
+		'swift-performance/performance.php'                => 'Swift Performance',
+		'swift-performance-lite/performance.php'           => 'Swift Performance Lite',
+		'nitropack/main.php'                               => 'NitroPack',
+		'jetpack-boost/jetpack-boost.php'                  => 'Jetpack Boost',
+		'autoptimize/autoptimize.php'                      => 'Autoptimize',
+		'perfmatters/perfmatters.php'                      => 'Perfmatters',
+		'hyper-cache/plugin.php'                           => 'Hyper Cache',
+		'powered-cache/powered-cache.php'                  => 'Powered Cache',
+		'simple-cache/simple-cache.php'                    => 'Simple Cache',
+		'cachify/cachify.php'                              => 'Cachify',
+		'seraphinite-accelerator/plugin_root.php'          => 'Seraphinite Accelerator',
+		'airlift/airlift.php'                              => 'AirLift',
+		'rabbit-loader/rabbit-loader.php'                  => 'RabbitLoader',
+		'10web-page-speed-booster/tenweb_speed_optimizer.php' => '10Web Booster',
+		'wp-cloudflare-page-cache/wp-cloudflare-super-page-cache.php' => 'Super Page Cache',
+		'nginx-helper/nginx-helper.php'                    => 'Nginx Helper',
+		'pantheon-advanced-page-cache/pantheon-advanced-page-cache.php' => 'Pantheon Page Cache',
+	);
+
+	/**
+	 * Register admin notice and dismiss hooks.
+	 *
+	 * @return void
+	 */
+	public function register_hooks() {
+		add_action( 'admin_notices', array( $this, 'render_notice' ) );
+		add_action( 'admin_post_' . self::DISMISS_NONCE_ACTION, array( $this, 'handle_dismiss' ) );
+	}
+
+	/**
+	 * Detect active conflicting caching plugins and/or a foreign advanced-cache.php drop-in.
+	 *
+	 * @param array<int, string>|null $active_plugins     Optional list of active plugin basenames (for testing).
+	 * @param bool|null               $has_foreign_dropin Optional foreign drop-in flag (for testing).
+	 * @return array<int, string> List of human-readable conflict labels.
+	 */
+	public function detect_conflicts( $active_plugins = null, $has_foreign_dropin = null ) {
+		if ( null === $active_plugins ) {
+			$active_plugins = $this->get_active_plugin_basenames();
+		}
+
+		$conflicts = array();
+		foreach ( $active_plugins as $basename ) {
+			$basename = (string) $basename;
+			if ( isset( self::KNOWN_PLUGINS[ $basename ] ) ) {
+				$conflicts[] = self::KNOWN_PLUGINS[ $basename ];
+			}
+		}
+
+		if ( null === $has_foreign_dropin ) {
+			$has_foreign_dropin = $this->has_foreign_advanced_cache();
+		}
+
+		if ( $has_foreign_dropin ) {
+			$conflicts[] = function_exists( '__' )
+				? __( 'External advanced-cache.php drop-in', 'speedex' )
+				: 'External advanced-cache.php drop-in';
+		}
+
+		return array_values( array_unique( $conflicts ) );
+	}
+
+	/**
+	 * Compute a stable signature hash for the detected conflict list.
+	 *
+	 * @param array<int, string> $conflicts Detected conflict labels.
+	 * @return string
+	 */
+	public function build_signature( array $conflicts ) {
+		$normalized = array_values( $conflicts );
+		sort( $normalized );
+
+		return md5( implode( '|', $normalized ) );
+	}
+
+	/**
+	 * Render a dismissible warning notice when conflicts are active for administrators.
+	 *
+	 * @return void
+	 */
+	public function render_notice() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
+		$conflicts = $this->detect_conflicts();
+		if ( empty( $conflicts ) ) {
+			return;
+		}
+
+		$signature = $this->build_signature( $conflicts );
+		$dismissed = (string) get_user_meta( get_current_user_id(), self::DISMISS_META_KEY, true );
+		if ( $dismissed === $signature ) {
+			return;
+		}
+
+		$dismiss_url = wp_nonce_url(
+			add_query_arg(
+				array(
+					'action' => self::DISMISS_NONCE_ACTION,
+					'sig'    => $signature,
+				),
+				admin_url( 'admin-post.php' )
+			),
+			self::DISMISS_NONCE_ACTION
+		);
+
+		$plugins_url = admin_url( 'plugins.php' );
+		?>
+		<div class="notice notice-warning is-dismissible speedex-conflict-notice">
+			<p>
+				<strong><?php echo esc_html__( 'Speedex:', 'speedex' ); ?></strong>
+				<?php echo esc_html__( 'Another caching plugin is active alongside Speedex. For better performance and to prevent conflicts, please deactivate your other caching plugins.', 'speedex' ); ?>
+			</p>
+			<p>
+				<strong><?php echo esc_html__( 'Detected:', 'speedex' ); ?></strong>
+				<?php echo esc_html( implode( ', ', $conflicts ) ); ?>
+				&nbsp;|&nbsp;
+				<a href="<?php echo esc_url( $plugins_url ); ?>"><?php echo esc_html__( 'Manage Plugins', 'speedex' ); ?></a>
+				&nbsp;|&nbsp;
+				<a href="<?php echo esc_url( $dismiss_url ); ?>"><?php echo esc_html__( 'Dismiss this notice', 'speedex' ); ?></a>
+			</p>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Persist dismissal of the current conflict notice signature for the logged-in admin.
+	 *
+	 * @return void
+	 */
+	public function handle_dismiss() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have permission to perform this action.', 'speedex' ) );
+		}
+
+		check_admin_referer( self::DISMISS_NONCE_ACTION );
+
+		$signature = '';
+		if ( isset( $_GET['sig'] ) ) {
+			$signature = sanitize_key( wp_unslash( $_GET['sig'] ) );
+		}
+
+		if ( '' !== $signature ) {
+			update_user_meta( get_current_user_id(), self::DISMISS_META_KEY, $signature );
+		}
+
+		$referer = wp_get_referer();
+		wp_safe_redirect( $referer ? $referer : admin_url( 'plugins.php' ) );
+		exit;
+	}
+
+	/**
+	 * Collect active plugin basenames across single-site and multisite installations.
+	 *
+	 * @return array<int, string>
+	 */
+	private function get_active_plugin_basenames() {
+		$active = array();
+		if ( function_exists( 'get_option' ) ) {
+			$site_plugins = get_option( 'active_plugins', array() );
+			if ( is_array( $site_plugins ) ) {
+				$active = array_merge( $active, $site_plugins );
+			}
+		}
+
+		if ( function_exists( 'is_multisite' ) && is_multisite() && function_exists( 'get_site_option' ) ) {
+			$network_plugins = get_site_option( 'active_sitewide_plugins', array() );
+			if ( is_array( $network_plugins ) ) {
+				$active = array_merge( $active, array_keys( $network_plugins ) );
+			}
+		}
+
+		return array_values( array_unique( array_map( 'strval', $active ) ) );
+	}
+
+	/**
+	 * Check whether wp-content/advanced-cache.php exists and does not belong to Speedex.
+	 *
+	 * @return bool
+	 */
+	private function has_foreign_advanced_cache() {
+		if ( ! defined( 'WP_CONTENT_DIR' ) ) {
+			return false;
+		}
+
+		$dropin = WP_CONTENT_DIR . '/advanced-cache.php';
+		if ( ! is_file( $dropin ) || ! is_readable( $dropin ) ) {
+			return false;
+		}
+
+		$content   = (string) file_get_contents( $dropin ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local drop-in ownership marker check.
+		$installer = new Installer();
+
+		return ! $installer->is_speedex_dropin( $content );
+	}
+}

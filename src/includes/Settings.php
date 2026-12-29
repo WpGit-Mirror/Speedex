@@ -95,6 +95,11 @@ final class Settings {
 				'default' => array(),
 				'filter'  => 'cookie',
 			),
+			'cache_ignore_cookies'       => array(
+				'type'    => 'list',
+				'default' => array(),
+				'filter'  => 'cookie',
+			),
 			'cache_exclude_user_agents'  => array(
 				'type'    => 'list',
 				'default' => array(),
@@ -203,7 +208,15 @@ final class Settings {
 				'type'    => 'bool',
 				'default' => true,
 			),
+			'font_display_swap_external' => array(
+				'type'    => 'bool',
+				'default' => false,
+			),
 			'disable_google_fonts'       => array(
+				'type'    => 'bool',
+				'default' => false,
+			),
+			'remove_unused_preconnect'   => array(
 				'type'    => 'bool',
 				'default' => false,
 			),
@@ -373,6 +386,30 @@ final class Settings {
 				'default' => false,
 			),
 			'remove_shortlink'           => array(
+				'type'    => 'bool',
+				'default' => false,
+			),
+			'remove_feed_links'          => array(
+				'type'    => 'bool',
+				'default' => false,
+			),
+			'disable_rss_feeds'          => array(
+				'type'    => 'bool',
+				'default' => false,
+			),
+			'disable_password_strength'  => array(
+				'type'    => 'bool',
+				'default' => false,
+			),
+			'disable_global_styles'      => array(
+				'type'    => 'bool',
+				'default' => false,
+			),
+			'separate_block_assets'      => array(
+				'type'    => 'bool',
+				'default' => false,
+			),
+			'disable_google_maps'        => array(
 				'type'    => 'bool',
 				'default' => false,
 			),

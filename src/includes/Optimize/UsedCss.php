@@ -189,10 +189,10 @@ final class UsedCss {
 
 		if ( 'async' === $behavior ) {
 			return '<link rel="preload" as="style" href="' . $safe_href . '" onload="this.onload=null;this.rel=\'stylesheet\'">'
-				. '<noscript><link rel="stylesheet" href="' . $safe_href . '"></noscript>';
+				. '<noscript><link rel="stylesheet" href="' . $safe_href . '"></noscript>'; // phpcs:ignore WordPress.WP.EnqueuedResources.NonEnqueuedStylesheet -- Rewrites already-enqueued stylesheet link tags during HTML output buffering.
 		}
 
-		return '<link rel="stylesheet" data-speedex-href="' . $safe_href . '" media="print">';
+		return '<link rel="stylesheet" data-speedex-href="' . $safe_href . '" media="print">'; // phpcs:ignore WordPress.WP.EnqueuedResources.NonEnqueuedStylesheet -- Rewrites already-enqueued stylesheet link tags during HTML output buffering.
 	}
 
 	/**

@@ -22,6 +22,11 @@ final class Installer {
 	const MARKER = '/* SPEEDEX_ADVANCED_CACHE_DROPIN */';
 
 	/**
+	 * Unique ownership marker appended to Speedex-managed WP_CACHE lines in wp-config.php.
+	 */
+	const WP_CACHE_MARKER = '/* Added by Speedex */';
+
+	/**
 	 * Check whether existing drop-in content belongs to Speedex.
 	 *
 	 * @param string $content File contents.
@@ -39,89 +44,92 @@ final class Installer {
 	 * @return string
 	 */
 	public function build_dropin( $base_dir, $ttl_seconds = 36000 ) {
-		$safe_base = var_export( rtrim( str_replace( '\\', '/', (string) $base_dir ), '/' ), true );
-		$safe_ttl  = max( 60, (int) $ttl_seconds );
-		$marker    = self::MARKER;
+		$clean_base = rtrim( str_replace( '\\', '/', (string) $base_dir ), '/' );
+		$safe_base  = "'" . addcslashes( $clean_base, "\\'" ) . "'";
+		$safe_ttl   = max( 60, (int) $ttl_seconds );
+		$marker     = self::MARKER;
 
-		return <<<PHP
-<?php
-{$marker}
-if ( ! defined( 'ABSPATH' ) ) {
-	exit;
-}
+		$lines = array(
+			'<?php',
+			$marker,
+			"if ( ! defined( 'ABSPATH' ) ) {",
+			"\texit;",
+			'}',
+			'',
+			"if ( ! isset( \$_SERVER['REQUEST_METHOD'] ) || 'GET' !== \$_SERVER['REQUEST_METHOD'] ) {",
+			"\treturn;",
+			'}',
+			'',
+			'if ( ! empty( $_GET ) ) {',
+			"\treturn;",
+			'}',
+			'',
+			'if ( isset( $_COOKIE ) && is_array( $_COOKIE ) ) {',
+			"\tforeach ( array_keys( \$_COOKIE ) as \$speedex_cookie ) {",
+			"\t\tif (",
+			"\t\t\t0 === strpos( \$speedex_cookie, 'wordpress_logged_in_' ) ||",
+			"\t\t\t0 === strpos( \$speedex_cookie, 'comment_author_' ) ||",
+			"\t\t\t0 === strpos( \$speedex_cookie, 'wp-postpass_' ) ||",
+			"\t\t\t0 === strpos( \$speedex_cookie, 'woocommerce_items_in_cart' ) ||",
+			"\t\t\t0 === strpos( \$speedex_cookie, 'woocommerce_cart_hash' ) ||",
+			"\t\t\t0 === strpos( \$speedex_cookie, 'wp_woocommerce_session_' )",
+			"\t\t) {",
+			"\t\t\treturn;",
+			"\t\t}",
+			"\t}",
+			'}',
+			'',
+			"\$speedex_uri = isset( \$_SERVER['REQUEST_URI'] ) ? (string) \$_SERVER['REQUEST_URI'] : '/';",
+			"if ( 1 === preg_match( '#^/(wp-admin|wp-login\\.php|wp-cron\\.php|xmlrpc\\.php|wp-json)#i', \$speedex_uri ) ) {",
+			"\treturn;",
+			'}',
+			'',
+			"\$speedex_host = isset( \$_SERVER['HTTP_HOST'] ) ? strtolower( (string) preg_replace( '/:\\d+$/', '', \$_SERVER['HTTP_HOST'] ) ) : '';",
+			"if ( '' === \$speedex_host || 1 !== preg_match( '/^[a-z0-9.\\-]+$/', \$speedex_host ) || false !== strpos( \$speedex_host, '..' ) ) {",
+			"\treturn;",
+			'}',
+			'',
+			"\$speedex_scheme = ( ! empty( \$_SERVER['HTTPS'] ) && 'off' !== strtolower( (string) \$_SERVER['HTTPS'] ) ) ? 'https' : 'http';",
+			"\$speedex_ua     = isset( \$_SERVER['HTTP_USER_AGENT'] ) ? (string) \$_SERVER['HTTP_USER_AGENT'] : '';",
+			"\$speedex_mobile = 1 === preg_match( '/Mobile|Android|Silk\\/|Kindle|BlackBerry|Opera Mini|Opera Mobi|iPhone|iPod/i', \$speedex_ua );",
+			"\$speedex_file   = \$speedex_mobile ? 'index-mobile.html' : 'index.html';",
+			'',
+			"\$speedex_path = trim( str_replace( array( '\\\\', \"\\0\" ), '', rawurldecode( \$speedex_uri ) ), '/' );",
+			"if ( false !== strpos( \$speedex_path, '..' ) ) {",
+			"\treturn;",
+			'}',
+			'',
+			"\$speedex_target = {$safe_base} . '/pages/' . \$speedex_scheme . '/' . \$speedex_host . '/' . ( '' === \$speedex_path ? '' : \$speedex_path . '/' ) . \$speedex_file;",
+			'if ( ! is_file( $speedex_target ) || ! is_readable( $speedex_target ) ) {',
+			"\treturn;",
+			'}',
+			'',
+			'$speedex_mtime = filemtime( $speedex_target );',
+			"if ( false === \$speedex_mtime || ( time() - \$speedex_mtime ) >= {$safe_ttl} ) {",
+			"\treturn;",
+			'}',
+			'',
+			'if ( ! headers_sent() ) {',
+			"\theader( 'Content-Type: text/html; charset=UTF-8' );",
+			"\theader( 'X-Speedex-Cache: HIT' );",
+			'}',
+			'',
+			"\$speedex_accept = isset( \$_SERVER['HTTP_ACCEPT_ENCODING'] ) ? (string) \$_SERVER['HTTP_ACCEPT_ENCODING'] : '';",
+			"if ( false !== stripos( \$speedex_accept, 'gzip' ) && is_file( \$speedex_target . '.gz' ) && is_readable( \$speedex_target . '.gz' ) ) {",
+			"\tif ( ! headers_sent() ) {",
+			"\t\theader( 'Content-Encoding: gzip' );",
+			"\t\theader( 'Vary: Accept-Encoding' );",
+			"\t}",
+			"\treadfile( \$speedex_target . '.gz' );",
+			"\texit;",
+			'}',
+			'',
+			'readfile( $speedex_target );',
+			'exit;',
+			'',
+		);
 
-if ( ! isset( \$_SERVER['REQUEST_METHOD'] ) || 'GET' !== \$_SERVER['REQUEST_METHOD'] ) {
-	return;
-}
-
-if ( ! empty( \$_GET ) ) {
-	return;
-}
-
-if ( isset( \$_COOKIE ) && is_array( \$_COOKIE ) ) {
-	foreach ( array_keys( \$_COOKIE ) as \$speedex_cookie ) {
-		if (
-			0 === strpos( \$speedex_cookie, 'wordpress_logged_in_' ) ||
-			0 === strpos( \$speedex_cookie, 'comment_author_' ) ||
-			0 === strpos( \$speedex_cookie, 'wp-postpass_' ) ||
-			0 === strpos( \$speedex_cookie, 'woocommerce_items_in_cart' ) ||
-			0 === strpos( \$speedex_cookie, 'woocommerce_cart_hash' ) ||
-			0 === strpos( \$speedex_cookie, 'wp_woocommerce_session_' )
-		) {
-			return;
-		}
-	}
-}
-
-\$speedex_uri = isset( \$_SERVER['REQUEST_URI'] ) ? (string) \$_SERVER['REQUEST_URI'] : '/';
-if ( 1 === preg_match( '#^/(wp-admin|wp-login\.php|wp-cron\.php|xmlrpc\.php|wp-json)#i', \$speedex_uri ) ) {
-	return;
-}
-
-\$speedex_host = isset( \$_SERVER['HTTP_HOST'] ) ? strtolower( (string) preg_replace( '/:\d+$/', '', \$_SERVER['HTTP_HOST'] ) ) : '';
-if ( '' === \$speedex_host || 1 !== preg_match( '/^[a-z0-9.\-]+$/', \$speedex_host ) || false !== strpos( \$speedex_host, '..' ) ) {
-	return;
-}
-
-\$speedex_scheme = ( ! empty( \$_SERVER['HTTPS'] ) && 'off' !== strtolower( (string) \$_SERVER['HTTPS'] ) ) ? 'https' : 'http';
-\$speedex_ua     = isset( \$_SERVER['HTTP_USER_AGENT'] ) ? (string) \$_SERVER['HTTP_USER_AGENT'] : '';
-\$speedex_mobile = 1 === preg_match( '/Mobile|Android|Silk\/|Kindle|BlackBerry|Opera Mini|Opera Mobi|iPhone|iPod/i', \$speedex_ua );
-\$speedex_file   = \$speedex_mobile ? 'index-mobile.html' : 'index.html';
-
-\$speedex_path = trim( str_replace( array( '\\\\', "\0" ), '', rawurldecode( \$speedex_uri ) ), '/' );
-if ( false !== strpos( \$speedex_path, '..' ) ) {
-	return;
-}
-
-\$speedex_target = {$safe_base} . '/pages/' . \$speedex_scheme . '/' . \$speedex_host . '/' . ( '' === \$speedex_path ? '' : \$speedex_path . '/' ) . \$speedex_file;
-if ( ! is_file( \$speedex_target ) || ! is_readable( \$speedex_target ) ) {
-	return;
-}
-
-\$speedex_mtime = filemtime( \$speedex_target );
-if ( false === \$speedex_mtime || ( time() - \$speedex_mtime ) >= {$safe_ttl} ) {
-	return;
-}
-
-if ( ! headers_sent() ) {
-	header( 'Content-Type: text/html; charset=UTF-8' );
-	header( 'X-Speedex-Cache: HIT' );
-}
-
-\$speedex_accept = isset( \$_SERVER['HTTP_ACCEPT_ENCODING'] ) ? (string) \$_SERVER['HTTP_ACCEPT_ENCODING'] : '';
-if ( false !== stripos( \$speedex_accept, 'gzip' ) && is_file( \$speedex_target . '.gz' ) && is_readable( \$speedex_target . '.gz' ) ) {
-	if ( ! headers_sent() ) {
-		header( 'Content-Encoding: gzip' );
-		header( 'Vary: Accept-Encoding' );
-	}
-	readfile( \$speedex_target . '.gz' );
-	exit;
-}
-
-readfile( \$speedex_target );
-exit;
-
-PHP;
+		return implode( "\n", $lines );
 	}
 
 	/**
@@ -168,6 +176,144 @@ PHP;
 		}
 
 		return (bool) $filesystem->delete( $dropin_path );
+	}
+
+	/**
+	 * Locate the active wp-config.php file following WordPress core conventions.
+	 *
+	 * @return string Absolute path or empty string when not found.
+	 */
+	public function locate_wp_config() {
+		if ( ! defined( 'ABSPATH' ) ) {
+			return '';
+		}
+
+		$primary = trailingslashit( ABSPATH ) . 'wp-config.php';
+		if ( is_file( $primary ) ) {
+			return $primary;
+		}
+
+		$parent = dirname( rtrim( ABSPATH, "/\\" ) );
+		if ( is_file( $parent . '/wp-config.php' ) && ! is_file( $parent . '/wp-settings.php' ) ) {
+			return $parent . '/wp-config.php';
+		}
+
+		return '';
+	}
+
+	/**
+	 * Safely transform wp-config.php source to ensure WP_CACHE is enabled with a Speedex marker.
+	 *
+	 * Returns null when WP_CACHE is already enabled (no write needed) or when the file does not start with PHP.
+	 *
+	 * @param string $content Existing wp-config.php contents.
+	 * @return string|null Updated contents, or null when no change is required.
+	 */
+	public function inject_wp_cache_content( $content ) {
+		$content = (string) $content;
+		if ( '' === $content || 1 !== preg_match( '/^\s*<\?php\b/i', $content ) ) {
+			return null;
+		}
+
+		// Leave untouched when WP_CACHE is already defined as true (uncommented).
+		if ( 1 === preg_match( '/^[ \t]*define\s*\(\s*[\'"]WP_CACHE[\'"]\s*,\s*true\s*\)\s*;/mi', $content ) ) {
+			return null;
+		}
+
+		$line = "define( 'WP_CACHE', true ); " . self::WP_CACHE_MARKER;
+
+		// Flip an existing uncommented WP_CACHE => false line to true and mark it.
+		$replaced_count = 0;
+		$updated        = preg_replace(
+			'/^[ \t]*define\s*\(\s*[\'"]WP_CACHE[\'"]\s*,\s*false\s*\)\s*;[^\r\n]*/mi',
+			$line,
+			$content,
+			1,
+			$replaced_count
+		);
+		if ( $replaced_count > 0 && is_string( $updated ) ) {
+			return $updated;
+		}
+
+		// Insert right after the opening <?php tag.
+		$inserted = preg_replace(
+			'/^(\s*<\?php\b[^\r\n]*(?:\r\n|\r|\n)?)/i',
+			"$1" . $line . "\n",
+			$content,
+			1
+		);
+
+		return is_string( $inserted ) && $inserted !== $content ? $inserted : null;
+	}
+
+	/**
+	 * Safely remove only the Speedex-owned WP_CACHE line from wp-config.php contents.
+	 *
+	 * @param string $content Existing wp-config.php contents.
+	 * @return string|null Updated contents, or null when no Speedex line is present.
+	 */
+	public function remove_wp_cache_content( $content ) {
+		$content = (string) $content;
+		if ( false === strpos( $content, self::WP_CACHE_MARKER ) ) {
+			return null;
+		}
+
+		$pattern = '/^[ \t]*define\s*\(\s*[\'"]WP_CACHE[\'"]\s*,\s*true\s*\)\s*;\s*' . preg_quote( self::WP_CACHE_MARKER, '/' ) . '[ \t]*(?:\r\n|\r|\n)?/mi';
+		$updated = preg_replace( $pattern, '', $content );
+
+		return is_string( $updated ) && $updated !== $content ? $updated : null;
+	}
+
+	/**
+	 * Automatically enable WP_CACHE in wp-config.php using WP_Filesystem.
+	 *
+	 * @param string $config_path Optional explicit wp-config.php path.
+	 * @return bool True when enabled or already active, false if unable to write.
+	 */
+	public function enable_wp_cache( $config_path = '' ) {
+		$target = '' !== $config_path ? (string) $config_path : $this->locate_wp_config();
+		if ( '' === $target ) {
+			return false;
+		}
+
+		$filesystem = $this->get_filesystem();
+		if ( null === $filesystem || ! $filesystem->exists( $target ) ) {
+			return false;
+		}
+
+		$existing = (string) $filesystem->get_contents( $target );
+		$updated  = $this->inject_wp_cache_content( $existing );
+		if ( null === $updated ) {
+			return 1 === preg_match( '/^[ \t]*define\s*\(\s*[\'"]WP_CACHE[\'"]\s*,\s*true\s*\)\s*;/mi', $existing );
+		}
+
+		return (bool) $filesystem->put_contents( $target, $updated, FS_CHMOD_FILE );
+	}
+
+	/**
+	 * Safely remove only Speedex's WP_CACHE line from wp-config.php using WP_Filesystem.
+	 *
+	 * @param string $config_path Optional explicit wp-config.php path.
+	 * @return bool True when cleaned or not owned by Speedex.
+	 */
+	public function disable_wp_cache( $config_path = '' ) {
+		$target = '' !== $config_path ? (string) $config_path : $this->locate_wp_config();
+		if ( '' === $target ) {
+			return true;
+		}
+
+		$filesystem = $this->get_filesystem();
+		if ( null === $filesystem || ! $filesystem->exists( $target ) ) {
+			return true;
+		}
+
+		$existing = (string) $filesystem->get_contents( $target );
+		$updated  = $this->remove_wp_cache_content( $existing );
+		if ( null === $updated ) {
+			return true;
+		}
+
+		return (bool) $filesystem->put_contents( $target, $updated, FS_CHMOD_FILE );
 	}
 
 	/**

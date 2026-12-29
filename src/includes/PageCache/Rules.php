@@ -23,6 +23,7 @@ final class Rules {
 		'wordpress_logged_in_',
 		'comment_author_',
 		'wp-postpass_',
+		'wp-resetpass-',
 		'woocommerce_items_in_cart',
 		'woocommerce_cart_hash',
 		'wp_woocommerce_session_',
@@ -34,6 +35,7 @@ final class Rules {
 	const BYPASS_PATH_PREFIXES = array(
 		'/wp-admin',
 		'/wp-login.php',
+		'/wp-activate.php',
 		'/wp-cron.php',
 		'/xmlrpc.php',
 		'/wp-json',
@@ -63,7 +65,10 @@ final class Rules {
 			return false;
 		}
 
-		$uri  = isset( $context['uri'] ) ? (string) $context['uri'] : '/';
+		$uri = isset( $context['uri'] ) ? (string) $context['uri'] : '/';
+		if ( substr_count( $uri, '&' ) > 100 ) {
+			return false;
+		}
 		$path = $this->extract_path( $uri );
 
 		foreach ( self::BYPASS_PATH_PREFIXES as $prefix ) {

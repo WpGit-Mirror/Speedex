@@ -1,6 +1,6 @@
 <?php
 /**
- * Scheduled cache preloader using the WordPress HTTP API.
+ * Queue-based cache preloader using the WordPress HTTP API.
  *
  * @package Speedex
  */
@@ -12,9 +12,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Warms public pages in bounded batches to keep TTFB low for first visitors.
+ * Warms public pages in bounded batches from a persistent preload queue.
  */
 final class Preload {
+
+	/**
+	 * WordPress option key storing queued URLs awaiting preload.
+	 */
+	const QUEUE_OPTION = 'speedex_preload_queue';
 
 	/**
 	 * Maximum URLs warmed in a single batch by default.
@@ -22,13 +27,18 @@ final class Preload {
 	const DEFAULT_BATCH_SIZE = 10;
 
 	/**
-	 * Collect a bounded list of public URLs to preload.
+	 * Maximum URLs queued from a single crawl discovery pass.
+	 */
+	const MAX_QUEUE_SIZE = 200;
+
+	/**
+	 * Collect a bounded list of public URLs (home, pages, posts, products) to preload.
 	 *
 	 * @param int $limit Maximum number of URLs to return.
 	 * @return array<int, string>
 	 */
-	public function get_urls_to_preload( $limit = self::DEFAULT_BATCH_SIZE ) {
-		$limit = max( 1, min( 50, (int) $limit ) );
+	public function get_urls_to_preload( $limit = self::MAX_QUEUE_SIZE ) {
+		$limit = max( 1, min( self::MAX_QUEUE_SIZE, (int) $limit ) );
 		$urls  = array();
 
 		if ( function_exists( 'home_url' ) ) {
@@ -36,10 +46,20 @@ final class Preload {
 		}
 
 		if ( count( $urls ) < $limit && class_exists( '\\WP_Query' ) ) {
-			$remaining = $limit - count( $urls );
-			$query     = new \WP_Query(
+			$remaining  = $limit - count( $urls );
+			$post_types = array( 'page', 'post' );
+			if ( function_exists( 'get_post_types' ) ) {
+				$public_types = get_post_types( array( 'public' => true ), 'names' );
+				if ( is_array( $public_types ) && ! empty( $public_types ) ) {
+					$post_types = array_values( array_diff( $public_types, array( 'attachment' ) ) );
+				}
+			} elseif ( function_exists( 'post_type_exists' ) && post_type_exists( 'product' ) ) {
+				$post_types[] = 'product';
+			}
+
+			$query = new \WP_Query(
 				array(
-					'post_type'              => array( 'page', 'post' ),
+					'post_type'              => $post_types,
 					'post_status'            => 'publish',
 					'posts_per_page'         => $remaining,
 					'orderby'                => 'modified',
@@ -61,7 +81,77 @@ final class Preload {
 			}
 		}
 
+		if ( count( $urls ) < $limit && function_exists( 'get_terms' ) && function_exists( 'get_term_link' ) ) {
+			$taxonomies = array( 'category', 'post_tag' );
+			if ( function_exists( 'get_taxonomies' ) ) {
+				$public_tax = get_taxonomies( array( 'public' => true ), 'names' );
+				if ( is_array( $public_tax ) && ! empty( $public_tax ) ) {
+					$taxonomies = array_values( array_diff( $public_tax, array( 'post_format' ) ) );
+				}
+			} elseif ( function_exists( 'taxonomy_exists' ) && taxonomy_exists( 'product_cat' ) ) {
+				$taxonomies[] = 'product_cat';
+			}
+			$terms = get_terms(
+				array(
+					'taxonomy'   => $taxonomies,
+					'hide_empty' => true,
+					'number'     => $limit - count( $urls ),
+				)
+			);
+			if ( is_array( $terms ) ) {
+				foreach ( $terms as $term ) {
+					$link = get_term_link( $term );
+					if ( is_string( $link ) && '' !== $link && ! in_array( $link, $urls, true ) ) {
+						$urls[] = $link;
+					}
+				}
+			}
+		}
+
 		return array_slice( $urls, 0, $limit );
+	}
+
+	/**
+	 * Populate the persistent preload queue with all eligible public URLs.
+	 *
+	 * @param int $limit Maximum number of URLs to queue.
+	 * @return int Number of queued URLs.
+	 */
+	public function queue_all( $limit = self::MAX_QUEUE_SIZE ) {
+		$urls = $this->get_urls_to_preload( $limit );
+		if ( function_exists( 'update_option' ) ) {
+			update_option( self::QUEUE_OPTION, $urls, false );
+		}
+
+		return count( $urls );
+	}
+
+	/**
+	 * Return the number of URLs currently waiting in the preload queue.
+	 *
+	 * @return int
+	 */
+	public function queue_count() {
+		if ( ! function_exists( 'get_option' ) ) {
+			return 0;
+		}
+
+		$queue = get_option( self::QUEUE_OPTION, array() );
+
+		return is_array( $queue ) ? count( $queue ) : 0;
+	}
+
+	/**
+	 * Clear the persistent preload queue.
+	 *
+	 * @return void
+	 */
+	public function clear_queue() {
+		if ( function_exists( 'delete_option' ) ) {
+			delete_option( self::QUEUE_OPTION );
+		} elseif ( function_exists( 'update_option' ) ) {
+			update_option( self::QUEUE_OPTION, array(), false );
+		}
 	}
 
 	/**
@@ -101,7 +191,47 @@ final class Preload {
 	}
 
 	/**
-	 * Execute a bounded preload batch.
+	 * Process the next bounded batch of URLs from the persistent queue.
+	 *
+	 * @param int $batch_size Maximum URLs to process in this run.
+	 * @return array<string, int> Summary with 'attempted', 'succeeded', and 'remaining'.
+	 */
+	public function run_next_batch( $batch_size = self::DEFAULT_BATCH_SIZE ) {
+		$batch_size = max( 1, min( 25, (int) $batch_size ) );
+		$queue      = function_exists( 'get_option' ) ? get_option( self::QUEUE_OPTION, array() ) : array();
+		if ( ! is_array( $queue ) || empty( $queue ) ) {
+			return array(
+				'attempted' => 0,
+				'succeeded' => 0,
+				'remaining' => 0,
+			);
+		}
+
+		$batch     = array_slice( $queue, 0, $batch_size );
+		$remaining = array_slice( $queue, $batch_size );
+		$attempted = 0;
+		$succeeded = 0;
+
+		foreach ( $batch as $url ) {
+			++$attempted;
+			if ( $this->warm_url( $url ) ) {
+				++$succeeded;
+			}
+		}
+
+		if ( function_exists( 'update_option' ) ) {
+			update_option( self::QUEUE_OPTION, array_values( $remaining ), false );
+		}
+
+		return array(
+			'attempted' => $attempted,
+			'succeeded' => $succeeded,
+			'remaining' => count( $remaining ),
+		);
+	}
+
+	/**
+	 * Execute a bounded preload batch directly.
 	 *
 	 * @param int $limit Maximum URLs to process in this batch.
 	 * @return array<string, int> Summary with 'attempted' and 'succeeded' counts.

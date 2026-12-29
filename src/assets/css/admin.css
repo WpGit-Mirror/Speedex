@@ -1,168 +1,602 @@
 /**
- * Speedex admin panel styles — clean, accessible, RTL/LTR native.
+ * Speedex admin panel styles — modern minimal emerald green theme, full-width,
+ * responsive, accessible, inheriting the active WordPress admin font.
  *
  * @package Speedex
  */
 
 .speedex-wrap {
-	max-width: 1180px;
-	margin: 20px 20px 40px 0;
-	color: #1d2327;
-	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+	--sx-primary: #059669;
+	--sx-primary-hover: #047857;
+	--sx-primary-soft: #ecfdf5;
+	--sx-primary-border: #a7f3d0;
+	--sx-bg-card: #ffffff;
+	--sx-bg-subtle: #f8fafc;
+	--sx-border: #e2e8f0;
+	--sx-text: #0f172a;
+	--sx-muted: #64748b;
+	--sx-warn-bg: #fffbeb;
+	--sx-warn-border: #fcd34d;
+	--sx-warn-text: #92400e;
+	--sx-danger-bg: #fef2f2;
+	--sx-danger-text: #991b1b;
+	--sx-radius: 14px;
+	--sx-radius-sm: 9px;
+	--sx-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.03);
+
+	width: 100%;
+	max-width: 100%;
+	box-sizing: border-box;
+	overflow-x: clip;
+	margin: 16px 0 40px;
+	padding-inline-end: 20px;
+	color: var(--sx-text);
+	font-family: inherit;
 }
 
-body.rtl .speedex-wrap {
-	margin: 20px 0 40px 20px;
+.speedex-wrap *,
+.speedex-wrap *::before,
+.speedex-wrap *::after {
+	box-sizing: border-box;
+	font-family: inherit;
 }
 
-.speedex-sticky-bar {
-	position: sticky;
-	top: 32px;
-	z-index: 40;
+/* Top Brand Header */
+.speedex-header {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
 	gap: 16px;
-	padding: 14px 20px;
-	background: #ffffff;
-	border: 1px solid #dcdcde;
-	border-radius: 10px;
-	box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+	padding: 16px 22px;
+	background: var(--sx-bg-card);
+	border: 1px solid var(--sx-border);
+	border-radius: var(--sx-radius);
+	box-shadow: var(--sx-shadow);
 	margin-bottom: 16px;
 }
 
 .speedex-brand {
 	display: flex;
 	align-items: center;
-	gap: 12px;
+	gap: 14px;
 }
 
-.speedex-brand h1 {
+.speedex-logo-box {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 52px;
+	height: 52px;
+	border-radius: 14px;
+	background: linear-gradient(135deg, #047857 0%, #059669 52%, #10b981 100%);
+	color: #ffffff;
+	flex-shrink: 0;
+	overflow: hidden;
+	box-shadow: 0 6px 16px rgba(5, 150, 105, 0.30);
+}
+
+.speedex-logo-box svg {
+	width: 52px;
+	height: 52px;
+	display: block;
+}
+
+.speedex-brand-text .speedex-brand-title {
 	margin: 0;
 	padding: 0;
 	font-size: 20px;
 	font-weight: 700;
-	line-height: 1.2;
+	line-height: 1.25;
+	color: var(--sx-text);
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.speedex-brand-subtitle {
+	margin: 2px 0 0;
+	font-size: 12px;
+	color: var(--sx-muted);
 }
 
 .speedex-version {
 	display: inline-block;
-	padding: 2px 8px;
+	padding: 2px 9px;
 	border-radius: 999px;
-	background: #f0f6fc;
-	color: #0a4b78;
-	font-size: 12px;
-	font-weight: 600;
-}
-
-.speedex-summary-stats {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 14px;
-}
-
-.speedex-score-badge {
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
-	padding: 6px 12px;
-	border-radius: 999px;
-	background: #edfaef;
-	color: #0e5a22;
+	background: var(--sx-primary-soft);
+	color: var(--sx-primary-hover);
+	border: 1px solid var(--sx-primary-border);
+	font-size: 11px;
 	font-weight: 700;
-	font-size: 13px;
 }
 
-.speedex-score-badge.is-medium {
-	background: #fcf9e8;
-	color: #6b4e00;
+.speedex-header-credit {
+	font-size: 11px;
+	font-weight: 500;
+	color: var(--sx-muted);
+	white-space: nowrap;
 }
 
-.speedex-score-badge.is-low {
-	background: #fcf0f1;
-	color: #8a1f2d;
+.speedex-table-wrap {
+	width: 100%;
+	overflow-x: auto;
+	-webkit-overflow-scrolling: touch;
 }
 
-.speedex-status-pill {
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
-	padding: 5px 10px;
-	border-radius: 6px;
-	background: #f6f7f7;
-	border: 1px solid #dcdcde;
-	font-size: 12px;
-	font-weight: 600;
+@keyframes speedexFieldPulse {
+	0% { background-color: rgba(16, 185, 129, 0.22); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.28); }
+	100% { background-color: transparent; box-shadow: none; }
 }
 
-.speedex-save-status {
-	font-size: 12px;
-	font-weight: 600;
-	color: #0e5a22;
+.speedex-field-highlight {
+	border-radius: 10px;
+	animation: speedexFieldPulse 2s ease-out;
 }
 
-.speedex-save-status.is-error {
-	color: #8a1f2d;
-}
-
-.speedex-tabs {
+.speedex-header-actions {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 6px;
-	padding: 6px;
-	background: #f6f7f7;
-	border: 1px solid #dcdcde;
-	border-radius: 10px;
+	align-items: center;
+	gap: 10px;
+}
+
+/* Centered Sticky Horizontal Tabs */
+.speedex-tabs {
+	position: sticky;
+	top: 32px;
+	z-index: 35;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 8px;
+	background: var(--sx-bg-card);
+	border: 1px solid var(--sx-border);
+	border-radius: var(--sx-radius);
+	box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
 	margin-bottom: 18px;
 }
 
 .speedex-tab-btn {
 	appearance: none;
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
 	border: 1px solid transparent;
 	background: transparent;
-	color: #2c3338;
-	padding: 9px 14px;
-	border-radius: 7px;
+	color: #334155;
+	padding: 9px 15px;
+	border-radius: var(--sx-radius-sm);
 	font-size: 13px;
 	font-weight: 600;
+	line-height: 1.3;
 	cursor: pointer;
-	transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+	transition: none;
+}
+
+.speedex-tab-btn svg,
+.speedex-subtab-btn svg,
+.speedex-btn svg,
+.speedex-card-head svg {
+	width: 16px;
+	height: 16px;
+	flex-shrink: 0;
 }
 
 .speedex-tab-btn:hover {
-	background: #ffffff;
-	color: #135e96;
+	background: var(--sx-primary-soft);
+	color: var(--sx-primary-hover);
 }
 
 .speedex-tab-btn:focus-visible,
-.speedex-subtab-btn:focus-visible {
-	outline: 2px solid #2271b1;
+.speedex-subtab-btn:focus-visible,
+.speedex-btn:focus-visible,
+.speedex-feature-pill:focus-visible,
+.speedex-switch input:focus-visible + .speedex-switch-track {
+	outline: 2px solid var(--sx-primary);
 	outline-offset: 2px;
 }
 
 .speedex-tab-btn.is-active {
-	background: #2271b1;
+	background: var(--sx-primary);
 	color: #ffffff;
-	border-color: #135e96;
+	border-color: var(--sx-primary);
+	box-shadow: 0 2px 8px rgba(5, 150, 105, 0.22);
 }
 
-.speedex-panel {
-	display: none;
-	background: #ffffff;
-	border: 1px solid #dcdcde;
-	border-radius: 10px;
-	padding: 22px;
+/* Main 2-Column Layout with Sticky Side Stats Card */
+.speedex-layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 290px;
+	gap: 20px;
+	align-items: start;
+	width: 100%;
 }
 
-.speedex-panel.is-active {
+.speedex-main {
+	min-width: 0;
+}
+
+/* Sticky Side Stats Card — offset clears WP admin bar (32px) + sticky tabs bar (~64px) */
+.speedex-sidebar {
+	position: sticky;
+	top: 112px;
+	background: var(--sx-bg-card);
+	border: 1px solid var(--sx-border);
+	border-radius: var(--sx-radius);
+	box-shadow: var(--sx-shadow);
+	padding: 20px;
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.speedex-ring-wrap {
+	position: relative;
+	width: 136px;
+	height: 136px;
+	margin: 0 auto;
+}
+
+.speedex-ring-svg {
+	width: 136px;
+	height: 136px;
+	transform: rotate(-90deg);
+}
+
+.speedex-ring-bg {
+	fill: none;
+	stroke: #e2e8f0;
+	stroke-width: 10;
+}
+
+.speedex-ring-fg {
+	fill: none;
+	stroke: var(--sx-primary);
+	stroke-width: 10;
+	stroke-linecap: round;
+	transition: stroke-dashoffset 0.35s ease, stroke 0.25s ease;
+}
+
+.speedex-ring-fg.is-medium {
+	stroke: #d97706;
+}
+
+.speedex-ring-fg.is-low {
+	stroke: #dc2626;
+}
+
+.speedex-ring-center {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+}
+
+.speedex-ring-count {
+	font-size: 20px;
+	font-weight: 800;
+	line-height: 1.1;
+	color: var(--sx-text);
+}
+
+.speedex-ring-sub {
+	font-size: 11px;
+	color: var(--sx-muted);
+	margin-top: 3px;
+}
+
+.speedex-sidebar-status {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 11px 13px;
+	border-radius: var(--sx-radius-sm);
+	background: var(--sx-primary-soft);
+	border: 1px solid var(--sx-primary-border);
+	color: #065f46;
+	font-size: 13px;
+	font-weight: 700;
+}
+
+.speedex-sidebar-status.is-medium {
+	background: var(--sx-warn-bg);
+	border-color: var(--sx-warn-border);
+	color: var(--sx-warn-text);
+}
+
+.speedex-sidebar-status.is-low {
+	background: var(--sx-danger-bg);
+	border-color: #fecaca;
+	color: var(--sx-danger-text);
+}
+
+.speedex-sidebar-checks {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: 12.5px;
+	color: #334155;
+}
+
+.speedex-sidebar-checks li {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.speedex-dot-check {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 22px;
+	height: 22px;
+	border-radius: 999px;
+	background: var(--sx-primary);
+	color: #ffffff;
+	flex-shrink: 0;
+}
+
+.speedex-dot-check svg {
+	width: 12px;
+	height: 12px;
+	stroke-width: 2.5;
 	display: block;
 }
 
+.speedex-dot-check.is-warn {
+	background: #f59e0b;
+}
+
+.speedex-dot-check.is-off {
+	background: #cbd5e1;
+}
+
+.speedex-sidebar-meta {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding-top: 12px;
+	border-top: 1px solid var(--sx-border);
+	font-size: 12px;
+	color: var(--sx-muted);
+}
+
+.speedex-save-status {
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--sx-primary-hover);
+	text-align: center;
+	min-height: 16px;
+}
+
+.speedex-save-status.is-error {
+	color: var(--sx-danger-text);
+}
+
+/* Modern Buttons */
+.speedex-btn {
+	appearance: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 7px;
+	padding: 9px 16px;
+	border-radius: var(--sx-radius-sm);
+	border: 1px solid var(--sx-border);
+	background: var(--sx-bg-card);
+	color: #1e293b;
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 1.3;
+	text-decoration: none;
+	cursor: pointer;
+	transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.speedex-btn:hover {
+	border-color: var(--sx-primary-border);
+	background: var(--sx-primary-soft);
+	color: var(--sx-primary-hover);
+}
+
+.speedex-btn-primary {
+	background: var(--sx-primary);
+	border-color: var(--sx-primary);
+	color: #ffffff;
+	box-shadow: 0 2px 6px rgba(5, 150, 105, 0.22);
+}
+
+.speedex-btn-primary:hover,
+.speedex-btn-primary:focus {
+	background: var(--sx-primary-hover);
+	border-color: var(--sx-primary-hover);
+	color: #ffffff;
+}
+
+.speedex-btn-full {
+	width: 100%;
+	padding: 11px 16px;
+}
+
+.speedex-btn:disabled {
+	opacity: 0.6;
+	cursor: not-allowed;
+}
+
+/* Panels & Cards */
+.speedex-panel {
+	display: none;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.speedex-panel.is-active {
+	display: flex;
+}
+
+.speedex-card {
+	background: var(--sx-bg-card);
+	border: 1px solid var(--sx-border);
+	border-radius: var(--sx-radius);
+	box-shadow: var(--sx-shadow);
+	padding: 20px 22px;
+}
+
+.speedex-card-head {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin-bottom: 6px;
+}
+
+.speedex-card-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 34px;
+	height: 34px;
+	border-radius: 9px;
+	background: var(--sx-primary-soft);
+	color: var(--sx-primary);
+	flex-shrink: 0;
+}
+
+.speedex-card h2,
+.speedex-card h3 {
+	margin: 0;
+	font-size: 15px;
+	font-weight: 700;
+	color: var(--sx-text);
+}
+
+.speedex-card-desc {
+	margin: 0 0 16px;
+	font-size: 13px;
+	color: var(--sx-muted);
+	line-height: 1.65;
+}
+
+.speedex-card-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	margin-top: 14px;
+}
+
+/* Dashboard Metrics Row */
+.speedex-metrics-grid {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 12px;
+	margin-top: 12px;
+}
+
+.speedex-metric-tile {
+	background: var(--sx-bg-subtle);
+	border: 1px solid var(--sx-border);
+	border-radius: 10px;
+	padding: 14px 16px;
+}
+
+.speedex-metric-label {
+	display: block;
+	font-size: 12px;
+	color: var(--sx-muted);
+	margin-bottom: 6px;
+}
+
+.speedex-metric-value {
+	display: block;
+	font-size: 19px;
+	font-weight: 800;
+	color: var(--sx-text);
+	line-height: 1.2;
+}
+
+/* Optimizations Status Grid */
+.speedex-features-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+	gap: 10px;
+	margin-top: 12px;
+}
+
+.speedex-feature-pill {
+	appearance: none;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	width: 100%;
+	padding: 11px 13px;
+	background: var(--sx-bg-subtle);
+	border: 1px solid var(--sx-border);
+	border-radius: 10px;
+	color: var(--sx-text);
+	font-size: 12.5px;
+	font-weight: 600;
+	cursor: pointer;
+	text-align: start;
+	transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
+}
+
+.speedex-feature-pill:hover {
+	border-color: var(--sx-primary-border);
+	background: var(--sx-primary-soft);
+	transform: translateY(-1px);
+}
+
+.speedex-feature-state {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	font-size: 11.5px;
+	font-weight: 700;
+	color: #64748b;
+	white-space: nowrap;
+}
+
+.speedex-feature-state::before {
+	content: "";
+	width: 7px;
+	height: 7px;
+	border-radius: 999px;
+	background: #94a3b8;
+}
+
+.speedex-feature-pill.is-on .speedex-feature-state {
+	color: var(--sx-primary-hover);
+}
+
+.speedex-feature-pill.is-on .speedex-feature-state::before {
+	background: var(--sx-primary);
+}
+
+.speedex-check-result {
+	margin-top: 14px;
+	padding: 12px 14px;
+	border-radius: var(--sx-radius-sm);
+	background: var(--sx-primary-soft);
+	border: 1px solid var(--sx-primary-border);
+	color: #065f46;
+	font-size: 12.5px;
+	line-height: 1.7;
+}
+
+/* Vertical Sub-tabs */
 .speedex-subtabs-layout {
 	display: grid;
-	grid-template-columns: 220px 1fr;
+	grid-template-columns: 220px minmax(0, 1fr);
 	gap: 20px;
 	align-items: start;
 }
@@ -171,27 +605,36 @@ body.rtl .speedex-wrap {
 	display: flex;
 	flex-direction: column;
 	gap: 6px;
-	border-inline-end: 1px solid #e5e7eb;
+	border-inline-end: 1px solid var(--sx-border);
 	padding-inline-end: 14px;
 }
 
 .speedex-subtab-btn {
 	appearance: none;
+	display: flex;
+	align-items: center;
+	gap: 8px;
 	text-align: start;
 	border: 1px solid transparent;
-	background: #f6f7f7;
-	color: #2c3338;
+	background: transparent;
+	color: #334155;
 	padding: 10px 12px;
-	border-radius: 7px;
+	border-radius: var(--sx-radius-sm);
 	font-size: 13px;
 	font-weight: 600;
 	cursor: pointer;
+	transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.speedex-subtab-btn:hover {
+	background: var(--sx-bg-subtle);
+	color: var(--sx-primary-hover);
 }
 
 .speedex-subtab-btn.is-active {
-	background: #f0f6fc;
-	border-color: #2271b1;
-	color: #0a4b78;
+	background: var(--sx-primary-soft);
+	border-color: var(--sx-primary-border);
+	color: var(--sx-primary-hover);
 }
 
 .speedex-subpanel {
@@ -202,92 +645,388 @@ body.rtl .speedex-wrap {
 	display: block;
 }
 
-.speedex-grid {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-	gap: 14px;
-}
-
-.speedex-card {
-	border: 1px solid #e5e7eb;
-	border-radius: 8px;
-	padding: 14px 16px;
-	background: #fcfcfd;
-}
-
-.speedex-card h3 {
-	margin: 0 0 6px;
-	font-size: 14px;
-}
-
-.speedex-card p {
-	margin: 0;
-	color: #50575e;
-	font-size: 12px;
-}
-
+/* Form Fields & Modern Toggle Switch */
 .speedex-field {
 	display: flex;
-	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
-	gap: 12px;
-	padding: 12px 0;
-	border-bottom: 1px solid #f0f0f1;
+	gap: 18px;
+	padding: 14px 0;
+	border-bottom: 1px solid #f1f5f9;
 }
 
 .speedex-field:last-child {
 	border-bottom: 0;
+	padding-bottom: 0;
+}
+
+.speedex-field:first-child {
+	padding-top: 4px;
 }
 
 .speedex-field-label {
 	font-weight: 600;
-	font-size: 13px;
+	font-size: 13.5px;
+	color: var(--sx-text);
+	cursor: pointer;
 }
 
 .speedex-field-desc {
 	display: block;
 	font-weight: 400;
 	font-size: 12px;
-	color: #50575e;
+	color: var(--sx-muted);
 	margin-top: 3px;
+	line-height: 1.5;
+}
+
+.speedex-switch {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	flex-shrink: 0;
+	cursor: pointer;
+}
+
+.speedex-switch input {
+	position: absolute;
+	opacity: 0;
+	width: 1px;
+	height: 1px;
+	margin: 0;
+}
+
+.speedex-switch-track {
+	position: relative;
+	display: inline-block;
+	width: 44px;
+	height: 24px;
+	border-radius: 999px;
+	background: #cbd5e1;
+	transition: background-color 0.2s ease;
+}
+
+.speedex-switch-track::after {
+	content: "";
+	position: absolute;
+	top: 3px;
+	left: 3px;
+	width: 18px;
+	height: 18px;
+	border-radius: 999px;
+	background: #ffffff;
+	box-shadow: 0 1px 3px rgba(15, 23, 42, 0.22);
+	transition: transform 0.2s ease;
+}
+
+.speedex-switch input:checked + .speedex-switch-track {
+	background: var(--sx-primary);
+}
+
+.speedex-switch input:checked + .speedex-switch-track::after {
+	transform: translateX(20px);
+}
+
+/* Segmented Horizontal Option Buttons */
+.speedex-segmented {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px;
+	padding: 4px;
+	background: #f1f5f9;
+	border: 1px solid var(--sx-border);
+	border-radius: 10px;
+	flex-shrink: 0;
+}
+
+.speedex-seg-btn {
+	appearance: none;
+	border: 1px solid transparent;
+	background: transparent;
+	color: #334155;
+	padding: 7px 13px;
+	border-radius: 7px;
+	font-size: 12.5px;
+	font-weight: 600;
+	line-height: 1.2;
+	cursor: pointer;
+	transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.speedex-seg-btn:hover {
+	color: var(--sx-primary-hover);
+	background: rgba(255, 255, 255, 0.7);
+}
+
+.speedex-seg-btn.is-active {
+	background: var(--sx-primary);
+	color: #ffffff;
+	border-color: var(--sx-primary);
+	box-shadow: 0 1px 4px rgba(5, 150, 105, 0.24);
+}
+
+.speedex-seg-btn:focus-visible {
+	outline: 2px solid var(--sx-primary);
+	outline-offset: 2px;
+}
+
+.speedex-field-stacked {
+	flex-direction: column;
+	align-items: stretch;
+	gap: 8px;
+}
+
+.speedex-textarea {
+	width: 100%;
+	min-height: 92px;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+	font-size: 12px;
+	direction: ltr;
+	text-align: left;
+	background: #f8fafc;
+	border: 1px solid #cbd5e1;
+	border-radius: 9px;
+	padding: 10px 12px;
+	resize: vertical;
+}
+
+.speedex-textarea:focus {
+	border-color: var(--sx-primary);
+	box-shadow: 0 0 0 1px var(--sx-primary);
+	outline: none;
+}
+
+.speedex-inline-code {
+	display: block;
+	direction: ltr;
+	text-align: left;
+	padding: 10px 12px;
+	background: #f1f5f9;
+	border: 1px solid var(--sx-border);
+	border-radius: 8px;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+	font-size: 12px;
+	color: #0f172a;
+	margin-top: 8px;
+}
+
+body.rtl .speedex-switch-track::after {
+	left: auto;
+	right: 3px;
+}
+
+body.rtl .speedex-switch input:checked + .speedex-switch-track::after {
+	transform: translateX(-20px);
+}
+
+.speedex-wrap select,
+.speedex-wrap input[type="number"],
+.speedex-wrap input[type="url"] {
+	min-height: 36px;
+	border-radius: 8px;
+	border: 1px solid #cbd5e1;
+	padding: 4px 10px;
+	font-size: 13px;
+	color: var(--sx-text);
+	background: #ffffff;
+}
+
+.speedex-wrap select:focus,
+.speedex-wrap input[type="number"]:focus,
+.speedex-wrap input[type="url"]:focus {
+	border-color: var(--sx-primary);
+	box-shadow: 0 0 0 1px var(--sx-primary);
+	outline: none;
 }
 
 .speedex-code {
 	width: 100%;
-	min-height: 180px;
-	font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+	min-height: 170px;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
 	font-size: 12px;
 	direction: ltr;
 	text-align: left;
-	background: #f6f7f7;
-	border: 1px solid #c3c4c7;
-	border-radius: 6px;
-	padding: 10px;
+	background: #f8fafc;
+	border: 1px solid #cbd5e1;
+	border-radius: 9px;
+	padding: 12px;
+	margin: 8px 0 14px;
 }
 
 .speedex-warning-box {
 	padding: 12px 14px;
-	background: #fcf9e8;
-	border: 1px solid #dba617;
-	border-radius: 8px;
+	background: var(--sx-warn-bg);
+	border: 1px solid var(--sx-warn-border);
+	color: var(--sx-warn-text);
+	border-radius: var(--sx-radius-sm);
 	margin-bottom: 14px;
 	font-size: 13px;
+	line-height: 1.6;
 }
 
 .speedex-confirm-label {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	margin: 10px 0 14px;
+	margin: 12px 0 14px;
 	font-weight: 600;
 	font-size: 13px;
 }
 
-@media (max-width: 782px) {
-	.speedex-sticky-bar {
-		top: 0;
+.speedex-conflict-banner {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 12px 16px;
+	background: var(--sx-warn-bg);
+	border: 1px solid var(--sx-warn-border);
+	color: var(--sx-warn-text);
+	border-radius: var(--sx-radius-sm);
+	font-size: 13px;
+	margin-bottom: 16px;
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 1100px) {
+	.speedex-tabs {
 		position: static;
+	}
+
+	.speedex-layout {
+		grid-template-columns: 1fr;
+	}
+
+	.speedex-sidebar {
+		position: static;
+		order: -1;
+	}
+
+	.speedex-metrics-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+.speedex-sidebar-actions-row {
+	display: flex;
+	flex-direction: row;
+	flex-wrap: nowrap;
+	align-items: stretch;
+	gap: 8px;
+	width: 100%;
+}
+
+.speedex-sidebar-actions-row .speedex-btn {
+	flex: 1 1 0;
+	min-width: 0;
+	padding: 8px 6px;
+	font-size: 12px;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.speedex-cleanup-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+	gap: 10px;
+	margin: 12px 0;
+}
+
+.speedex-cleanup-card {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	padding: 12px 14px;
+	background: var(--sx-bg-subtle);
+	border: 1px solid var(--sx-border);
+	border-radius: 10px;
+	text-decoration: none;
+	color: var(--sx-text);
+	transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.speedex-cleanup-card:hover {
+	border-color: var(--sx-primary-border);
+	background: var(--sx-primary-soft);
+	color: var(--sx-text);
+}
+
+.speedex-cleanup-title {
+	font-size: 13px;
+	font-weight: 700;
+	display: block;
+}
+
+.speedex-cleanup-desc {
+	font-size: 11.5px;
+	color: var(--sx-muted);
+	display: block;
+	margin-top: 2px;
+}
+
+.speedex-count-pill {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 28px;
+	height: 24px;
+	padding: 0 8px;
+	border-radius: 999px;
+	background: #e2e8f0;
+	color: #0f172a;
+	font-size: 12px;
+	font-weight: 700;
+	flex-shrink: 0;
+}
+
+.speedex-count-pill.has-items {
+	background: var(--sx-primary-soft);
+	color: var(--sx-primary-hover);
+	border: 1px solid var(--sx-primary-border);
+}
+
+.speedex-table-list {
+	width: 100%;
+	border-collapse: collapse;
+	margin-top: 10px;
+	font-size: 12.5px;
+}
+
+.speedex-table-list th,
+.speedex-table-list td {
+	padding: 9px 10px;
+	border-bottom: 1px solid var(--sx-border);
+	text-align: start;
+}
+
+.speedex-table-list th {
+	background: var(--sx-bg-subtle);
+	font-weight: 700;
+	color: var(--sx-muted);
+}
+
+.speedex-field[hidden] {
+	display: none !important;
+}
+
+@media (max-width: 782px) {
+	.speedex-wrap {
+		margin: 12px 0 32px !important;
+		padding: 0 8px !important;
+		width: 100% !important;
+		max-width: 100% !important;
+		overflow-x: hidden;
+	}
+
+	.speedex-header,
+	.speedex-card,
+	.speedex-sidebar,
+	.speedex-conflict-banner {
+		max-width: 100%;
+		overflow-wrap: anywhere;
+		padding: 14px;
 	}
 
 	.speedex-subtabs-layout {
@@ -298,8 +1037,41 @@ body.rtl .speedex-wrap {
 		flex-direction: row;
 		flex-wrap: wrap;
 		border-inline-end: 0;
-		border-bottom: 1px solid #e5e7eb;
+		border-bottom: 1px solid var(--sx-border);
 		padding-inline-end: 0;
 		padding-bottom: 10px;
+	}
+
+	.speedex-metrics-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.speedex-tabs {
+		position: static;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 10px;
+		padding: 10px;
+		justify-content: space-between;
+		justify-items: stretch;
+		align-items: stretch;
+	}
+
+	.speedex-tab-btn {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 100%;
+		min-width: 0;
+		padding: 10px 8px;
+		font-size: 12.5px;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.speedex-field {
+		flex-direction: column;
+		align-items: flex-start;
 	}
 }

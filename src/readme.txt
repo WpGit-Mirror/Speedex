@@ -2,9 +2,9 @@
 Contributors: speedex
 Tags: cache, performance, pagespeed, optimization, core-web-vitals
 Requires at least: 5.8
-Tested up to: 6.7
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.7.3
+Stable tag: 0.7.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -42,6 +42,15 @@ Speedex detects your server automatically and is designed for LiteSpeed, Apache,
 No. Speedex does not include telemetry, tracking, or hidden external requests.
 
 == Changelog ==
+
+= 0.7.6 =
+* Added automatic conflicting caching plugin and foreign `advanced-cache.php` drop-in detection with a dismissible admin warning notice (`ConflictNotice`).
+
+= 0.7.5 =
+* Suppressed the final two expected `SchemaChange` Plugin Check notices in `DatabaseBackup` (read-only `SHOW CREATE TABLE` export) and `DatabaseOptimizer` (explicit admin opt-in `InnoDB` conversion after backup confirmation) — achieving 0 errors and 0 warnings.
+
+= 0.7.4 =
+* Resolved all official WordPress Plugin Check (PCP) errors and warnings across Installer, DatabaseBackup, DatabaseOptimizer, OrphanTablesScanner, UsedCss, ImageConverter, Plugin, and readme.txt (`Tested up to: 7.2`).
 
 = 0.7.3 =
 * Final pre-release verification across all phases: re-ran i18n compilation, structural/security validation, full PCP/WPCS audit (0 errors, 0 warnings), and local archive verification.

@@ -97,6 +97,9 @@ require_once dirname( __DIR__ ) . '/src/includes/Tools/ObjectCacheStatus.php';
 require_once dirname( __DIR__ ) . '/src/includes/Admin/AdminPage.php';
 require_once dirname( __DIR__ ) . '/src/includes/Admin/AdminBar.php';
 require_once dirname( __DIR__ ) . '/src/includes/Admin/PresetsAndTransfer.php';
+require_once dirname( __DIR__ ) . '/src/includes/Admin/ConflictNotice.php';
+require_once dirname( __DIR__ ) . '/src/includes/Admin/SiteAnalyzer.php';
+require_once dirname( __DIR__ ) . '/src/includes/Optimize/HtmlPipeline.php';
 
 $passed = 0;
 $failed = 0;
@@ -682,6 +685,92 @@ speedex_assert( null === $transfer->import_json( '{bad json', $tr_settings ), 'i
 
 $imported = $transfer->import_json( '{"plugin":"speedex","settings":{"page_cache":true,"cache_lifespan":9999}}', $tr_settings );
 speedex_assert( is_array( $imported ) && true === $imported['page_cache'] && 720 === $imported['cache_lifespan'], 'import_json sanitizes imported values' );
+
+// --- Admin ConflictNotice tests ---
+$conflict_notice = new \Speedex\Admin\ConflictNotice();
+speedex_assert( array() === $conflict_notice->detect_conflicts( array( 'speedex/speedex.php', 'woocommerce/woocommerce.php' ), false ), 'no conflict when only speedex and woocommerce are active' );
+
+$found_conflicts = $conflict_notice->detect_conflicts( array( 'wp-rocket/wp-rocket.php', 'w3-total-cache/w3-total-cache.php' ), false );
+speedex_assert( array( 'WP Rocket', 'W3 Total Cache' ) === $found_conflicts, 'detects known conflicting active caching plugins' );
+
+$dropin_conflict = $conflict_notice->detect_conflicts( array(), true );
+speedex_assert( array( 'External advanced-cache.php drop-in' ) === $dropin_conflict, 'detects foreign advanced-cache.php drop-in conflict' );
+
+$sig_a = $conflict_notice->build_signature( array( 'WP Rocket', 'W3 Total Cache' ) );
+$sig_b = $conflict_notice->build_signature( array( 'W3 Total Cache', 'WP Rocket' ) );
+speedex_assert( $sig_a === $sig_b, 'conflict signature is order-independent' );
+
+// --- HtmlPipeline tests ---
+$pipe_settings = new \Speedex\Settings();
+$pipe_settings->update(
+	array(
+		'minify_html'        => true,
+		'lazy_load_images'   => true,
+		'lazy_load_exclude_first' => 0,
+		'preconnect_domains' => array( 'https://fonts.gstatic.com' ),
+		'font_display_swap'  => true,
+		'defer_js'           => true,
+	)
+);
+$pipeline = new \Speedex\Optimize\HtmlPipeline( $pipe_settings );
+$sample_html = '<!doctype html><html><head><title>T</title><style>@font-face{font-family:X;src:url(a.woff2);}</style></head><body><img src="/a.jpg" width="10" height="10"><script src="/app.js"></script></body></html>';
+$out_html = $pipeline->process( $sample_html );
+speedex_assert( false !== strpos( $out_html, 'rel="preconnect"' ), 'HtmlPipeline injects preconnect hint' );
+speedex_assert( false !== strpos( $out_html, 'font-display:swap' ) || false !== strpos( $out_html, 'font-display: swap' ), 'HtmlPipeline adds font-display swap' );
+speedex_assert( false !== strpos( $out_html, 'data-speedex-src="/a.jpg"' ), 'HtmlPipeline applies lazy load to images' );
+speedex_assert( false !== strpos( $out_html, 'defer' ), 'HtmlPipeline applies defer to scripts' );
+
+// --- SiteAnalyzer tests ---
+$analyzer = new \Speedex\Admin\SiteAnalyzer();
+$adv_html = '<html><head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter"><link rel="stylesheet" href="/1.css"><link rel="stylesheet" href="/2.css"><link rel="stylesheet" href="/3.css"><link rel="stylesheet" href="/4.css"></head><body><img src="/hero.webp"><img src="/card.webp" width="100" height="100"><script src="/jquery.min.js"></script><iframe src="https://www.youtube.com/embed/abc"></iframe></body></html>';
+$adv_res = $analyzer->analyze_live_html( $adv_html, 'https://example.com/' );
+speedex_assert( ! empty( $adv_res['recommendations']['lazy_load_exclude'] ) && in_array( 'hero.webp', $adv_res['recommendations']['lazy_load_exclude'], true ), 'SiteAnalyzer adds above-the-fold image to lazy_load_exclude' );
+speedex_assert( ! empty( $adv_res['recommendations']['preconnect_domains'] ), 'SiteAnalyzer discovers external origins for preconnect' );
+speedex_assert( empty( $adv_res['recommendations']['rucss'] ), 'SiteAnalyzer advises on RUCSS without auto-enabling it blindly' );
+speedex_assert( ! empty( $adv_res['recommendations']['youtube_facade'] ), 'SiteAnalyzer recommends YouTube facade when embed found' );
+speedex_assert( ! empty( $adv_res['recommendations']['defer_js_exclude'] ) && in_array( 'jquery.min.js', $adv_res['recommendations']['defer_js_exclude'], true ), 'SiteAnalyzer protects jquery.min.js in defer_js_exclude' );
+
+// --- FontsAndHints external font-display & unused preconnect tests ---
+$f_hints = new \Speedex\Optimize\FontsAndHints();
+$css_block = '@font-face{font-family:Iconsax;src:url(fonts/outline-iconsax.ttf?gjd976);font-display:block}';
+$css_swapped = $f_hints->force_font_display_swap( $css_block );
+speedex_assert( false !== strpos( $css_swapped, 'font-display: swap' ) && false === strpos( $css_swapped, 'font-display:block' ), 'force_font_display_swap replaces block with swap' );
+$css_abs = $f_hints->absolutize_css_urls( $css_swapped, 'https://example.com/wp-content/plugins/icons/' );
+speedex_assert( false !== strpos( $css_abs, 'https://example.com/wp-content/plugins/icons/fonts/outline-iconsax.ttf?gjd976' ), 'absolutize_css_urls resolves relative font URLs' );
+
+$pre_html = '<head><link rel="preconnect" href="https://www.googletagmanager.com" crossorigin><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin></head>';
+$pre_clean = $f_hints->remove_unused_preconnect_hints( $pre_html, true );
+speedex_assert( false === strpos( $pre_clean, 'googletagmanager.com' ), 'remove_unused_preconnect_hints strips GTM when delay_js is active' );
+speedex_assert( false !== strpos( $pre_clean, 'fonts.gstatic.com' ), 'remove_unused_preconnect_hints keeps non-delayed origins' );
+$filtered_origins = $f_hints->filter_preconnect_origins( array( 'https://www.googletagmanager.com', 'https://cdn.example.com' ), true );
+speedex_assert( $filtered_origins === array( 'https://cdn.example.com' ), 'filter_preconnect_origins drops delayed third-party hosts' );
+
+$new_defaults = \Speedex\Settings::defaults();
+speedex_assert( array_key_exists( 'font_display_swap_external', $new_defaults ) && false === $new_defaults['font_display_swap_external'], 'font_display_swap_external defaults to false' );
+speedex_assert( array_key_exists( 'remove_unused_preconnect', $new_defaults ) && false === $new_defaults['remove_unused_preconnect'], 'remove_unused_preconnect defaults to false' );
+
+// --- OrphanTablesScanner safety against active/inactive plugin tables ---
+$o_scanner = new \Speedex\Tools\OrphanTablesScanner( null );
+$installed = array( 'easy-mcp-ai', 'elementor', 'elementor-pro-updater', 'litespeed-cache', 'seo-by-rank-math' );
+speedex_assert( 'installed_plugin' === $o_scanner->classify_table( 'dydbsec_actionscheduler_actions', 'dydbsec_', $installed )['status'], 'Action Scheduler table is protected' );
+speedex_assert( 'installed_plugin' === $o_scanner->classify_table( 'dydbsec_easy_mcp_ai_tokens', 'dydbsec_', $installed )['status'], 'easy-mcp-ai table is protected via slug prefix' );
+speedex_assert( 'installed_plugin' === $o_scanner->classify_table( 'dydbsec_e_notes', 'dydbsec_', $installed )['status'], 'Elementor Pro e_notes table is protected even with -updater folder' );
+speedex_assert( 'installed_plugin' === $o_scanner->classify_table( 'dydbsec_litespeed_avatar', 'dydbsec_', $installed )['status'], 'Inactive litespeed-cache avatar table is protected' );
+speedex_assert( 'unknown' === $o_scanner->classify_table( 'dydbsec_dy_call_clicks', 'dydbsec_', $installed )['status'], 'Custom unknown table is not marked known_deleted' );
+
+// --- Installer WP_CACHE wp-config.php tests ---
+$cfg_installer = new \Speedex\PageCache\Installer();
+$cfg_plain     = "<?php\n\$table_prefix = 'wp_';\n";
+$cfg_added     = $cfg_installer->inject_wp_cache_content( $cfg_plain );
+speedex_assert( is_string( $cfg_added ) && false !== strpos( $cfg_added, "define( 'WP_CACHE', true ); /* Added by Speedex */" ), 'inject_wp_cache_content inserts marked WP_CACHE after <?php' );
+$cfg_already   = $cfg_installer->inject_wp_cache_content( "<?php\ndefine( 'WP_CACHE', true );\n" );
+speedex_assert( null === $cfg_already, 'inject_wp_cache_content leaves existing WP_CACHE true untouched' );
+$cfg_flipped   = $cfg_installer->inject_wp_cache_content( "<?php\ndefine( 'WP_CACHE', false );\n" );
+speedex_assert( is_string( $cfg_flipped ) && false !== strpos( $cfg_flipped, "define( 'WP_CACHE', true ); /* Added by Speedex */" ) && false === strpos( $cfg_flipped, 'false' ), 'inject_wp_cache_content flips WP_CACHE false to true' );
+$cfg_removed   = $cfg_installer->remove_wp_cache_content( $cfg_added );
+speedex_assert( is_string( $cfg_removed ) && false === strpos( $cfg_removed, 'WP_CACHE' ), 'remove_wp_cache_content removes Speedex-marked line cleanly' );
+$cfg_foreign   = $cfg_installer->remove_wp_cache_content( "<?php\ndefine( 'WP_CACHE', true );\n" );
+speedex_assert( null === $cfg_foreign, 'remove_wp_cache_content never touches user-managed WP_CACHE' );
 
 echo "UNIT TESTS: {$passed} passed, {$failed} failed.\n";
 exit( $failed > 0 ? 1 : 0 );

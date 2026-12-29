@@ -2,7 +2,7 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Speedex 0.7.3\n"
+"Project-Id-Version: Speedex 0.7.6\n"
 "Report-Msgid-Bugs-To: https://github.com/WpGit-Mirror/Speedex/issues\n"
 "POT-Creation-Date: 2026-12-28 20:00+0000\n"
 "MIME-Version: 1.0\n"
@@ -88,7 +88,7 @@ msgid "Settings"
 msgstr ""
 
 #: includes/Admin/AdminPage.php
-msgid "Overview"
+msgid "Dashboard"
 msgstr ""
 
 #: includes/Admin/AdminPage.php
@@ -665,4 +665,1116 @@ msgstr ""
 
 #: includes/Admin/AdminPage.php
 msgid "Export Settings (JSON)"
+msgstr ""
+
+#: includes/Admin/ConflictNotice.php
+msgid "External advanced-cache.php drop-in"
+msgstr ""
+
+#: includes/Admin/ConflictNotice.php
+msgid "Speedex:"
+msgstr ""
+
+#: includes/Admin/ConflictNotice.php
+msgid "Another caching plugin is active alongside Speedex. For better performance and to prevent conflicts, please deactivate your other caching plugins."
+msgstr ""
+
+#: includes/Admin/ConflictNotice.php
+msgid "Detected:"
+msgstr ""
+
+#: includes/Admin/ConflictNotice.php
+msgid "Manage Plugins"
+msgstr ""
+
+#: includes/Admin/ConflictNotice.php
+msgid "Dismiss this notice"
+msgstr ""
+
+#: includes/Admin/ConflictNotice.php
+msgid "You do not have permission to perform this action."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Page Cache"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Gzip / Brotli"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Unused CSS (RUCSS)"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Delay JavaScript"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "WebP / AVIF"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "LCP Preload Hints"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "CLS Dimensions"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Checking site environment..."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Active"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Off"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Server: %1$s | PHP: %2$s | Object Cache: %3$s | Cached files: %4$d | Conflicts: %5$d"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "%s ago"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Cache preload scheduled in the background."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Free caching and Core Web Vitals optimization for LiteSpeed, Apache, and Nginx."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "PageSpeed Insights"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Quick Site Check"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Inspect your active web server, PHP version, object cache availability, cached page count, and conflicting caching plugins without changing any site data."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Check Site"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Cache Storage"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Live summary of pages and compressed files currently stored by Speedex."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Cached Files"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Cache Size"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Last Modified"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "In Preload Queue"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Preload Now"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Optimizations"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Click any item below to jump directly to its settings tab."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Conflict Check"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "No conflicts"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "detected"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Active optimizations"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Page cache is active"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Page cache is disabled"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "No plugin conflicts"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Caching plugin conflict detected"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Speedex version"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "CSS & JavaScript"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Loading Priority"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Images & Video"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "WordPress & Server"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Speedex Settings"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Pages are generated once and served as ready-to-deliver files for maximum speed."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Choose how Speedex integrates with your web server."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Auto"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Exclusions"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "URLs and query parameters that should never be cached or should be ignored."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Excluded URLs"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "One path per line. Cart, checkout, account, feeds, and REST API are always excluded."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Ignored Query Parameters"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Tracking parameters that still serve the cached page (one per line)."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "CSS Optimization"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Remove Unused CSS"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Choose how remaining stylesheets are loaded after pruning."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "On Interaction"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "JavaScript Optimization"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Select the output format generated for converted images."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Above the Fold"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Resource Hints"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Only add external domains used on most pages."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Preconnect Domains"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Important origins such as fonts or CDN (one URL per line)."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "DNS Prefetch Domains"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Lower-priority third-party origins (one URL per line)."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Cache Report"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Serve cached HTML pages for faster TTFB. Cart, checkout, and account pages are always excluded."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Cache for Logged-In Users"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Serve separate user-scoped cache files for logged-in members."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Warm public pages in bounded batches after purge."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Pages, cookies, and visitors that should never receive a cached response."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Never-Cache Cookies"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Visitors holding any of these cookies bypass cache (one per line)."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Excluded User Agents"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Part of the User-Agent string to bypass cache (one per line)."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Cookies & Parameters"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Cookies and tracking query strings that should not prevent caching."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Ignored Cookies"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Pages setting these cookies remain cacheable (one per line)."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Optimize HTML and stylesheet files enqueued by WordPress."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Compress CSS files safely without touching already minified files."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Minify CSS Exclusions"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Style handle or partial file URL (one per line)."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Merge compatible local stylesheets to reduce HTTP requests."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Deliver only the CSS rules used on each page before first paint."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Prune or defer unused CSS rules to eliminate render-blocking styles."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Excluded Stylesheets"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Files kept intact and loaded normally (one handle or URL fragment per line)."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Safelist Selectors"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Dynamic selectors added by JS (modals, menus, sliders) that must always remain."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Compress, defer, and delay scripts to improve INP and Total Blocking Time."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Minify JS Exclusions"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Script handle or partial URL (one per line)."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Execute scripts after HTML parsing completes."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Defer Exclusions"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Script handle or URL that must run immediately (one per line)."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Wait for first user interaction (scroll, click, keypress) before loading scripts."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Delay Exclusions"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Scripts or inline snippets that must never be delayed (one per line)."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Lazy Load Exclusions"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Filename, class (.hero), or attribute fragment to skip lazy loading (one per line)."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Post Revisions"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Auto-Drafts"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Remove unused auto-drafts."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Trashed Posts"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Delete trashed posts permanently."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Spam Comments"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Trashed Comments"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Expired Transients"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Remove expired temporary options."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Defragment WordPress database tables."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Deletion is permanent. Always download a SQL backup before running database cleanup."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Clean All"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Run all cleanup tasks and optimize tables."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Automatic Cleanup Schedule"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Run enabled cleanup tasks automatically in the background."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Daily"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Weekly"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Monthly"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Include Post Revisions in Schedule"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Remove old post revisions during automatic cleanup."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Include Auto-Drafts in Schedule"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Remove unused auto-draft posts during automatic cleanup."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Include Trashed Posts in Schedule"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Remove trashed posts during automatic cleanup."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Include Spam Comments in Schedule"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Remove spam comments during automatic cleanup."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Include Trashed Comments in Schedule"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Remove trashed comments during automatic cleanup."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Include Expired Transients in Schedule"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Remove expired transients during automatic cleanup."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Include Table Optimization in Schedule"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "All WordPress tables are already using InnoDB."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Convert All to InnoDB"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Table"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Rows"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Size"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Action"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Convert"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Browser Cache & Compression"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Prevent returning visitors from re-downloading static assets."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Add long-lived cache headers for CSS, JS, images, and fonts."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Compress HTML, CSS, and JS responses before transfer."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Heartbeat Control"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Reduce periodic background admin-ajax requests sent by WordPress."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Default"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Every 2 min"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Periodic requests in WordPress admin screens."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Editor"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Autosave and post-lock depend on Heartbeat; disabling is not recommended."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Frontend"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Usually only needed when a plugin uses it on the frontend."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "WordPress Cleanup"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Disable unnecessary scripts, styles, and front-end overhead."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Disable Password Strength Meter"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Unload the heavy zxcvbn script outside profile screens."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Disable Global Styles"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Remove theme.json global styles if unused."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Load Block Styles Separately"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Only enqueue CSS for blocks rendered on the current page."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Disable Google Maps API"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Dequeue Google Maps JS scripts (iframes are untouched)."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Headers, Feeds & XML-RPC"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Close unnecessary head links and legacy endpoints."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Remove RSD Link"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Remove legacy Really Simple Discovery link tag."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Remove Shortlink"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Remove ?p=123 shortlink header and HTML tag."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Remove Feed Links"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Remove RSS feed discovery links from HTML head."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Disable RSS Feeds"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Redirect default RSS/Atom feeds back to the parent page."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Selective Purge"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Import / Export"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Migrate"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Presets & Nginx"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Troubleshooting"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Selective Cache Purge"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Clear specific cached pages, error pages, assets, or opcode cache individually."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Purge Homepage"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Only clear the front page cache."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Purge Pages"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Clear cached HTML pages."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Purge 403 Errors"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Clear cached 403 error responses."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Purge 404 Errors"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Clear cached 404 error responses."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Purge 500 Errors"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Clear cached 500 error responses."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Purge CSS / JS Cache"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Clear minified and combined assets."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Purge Opcode Cache"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Reset PHP OPcache entries."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Purge Everything"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Clear all Speedex cached files."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Purge By..."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Enter one URL, tag slug, post ID, or category slug per line."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "URL"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Tag"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Post ID"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Category"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Purge List"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Export Settings"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Download or copy your Speedex JSON configuration to transfer it to another site."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Download JSON File"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Copy JSON"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Import Settings"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Paste a previously exported Speedex JSON payload below to replace current settings."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Migrate Settings"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Import compatible caching, optimization, and tweak settings stored by another plugin."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Mobile, exclusions, preload, CSS/JS, lazy load, and emojis."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "WordPress cleanup, lazy load, defer, and delay JS."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Page cache, minify/combine, browser cache, and exclusions."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Import matching Speedex-compatible options."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Migrate from %s"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Use these safe checks when a page does not render as expected."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "To view any page without Speedex optimizations, append the query parameter below to its URL:"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "To temporarily disable all Speedex optimizations site-wide, add this line to wp-config.php:"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "CSS & JS"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Load Priority"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "WP & Server"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Copied!"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Optimization preset applied."
+msgstr ""
+
+#: includes/Admin/SiteAnalyzer.php
+msgid "Apply Recommendations"
+msgstr ""
+
+#: includes/Admin/SiteAnalyzer.php
+msgid "Inspect your server and get safe optimization recommendations. Nothing changes until you click Apply."
+msgstr ""
+
+#: includes/Admin/SiteAnalyzer.php
+msgid "Advanced page analysis (fetch homepage & auto-fill exclusions based on Core Web Vitals)"
+msgstr ""
+
+#: includes/Admin/SiteAnalyzer.php
+msgid "Detected server: %1$s | PHP %2$s"
+msgstr ""
+
+#: includes/Admin/SiteAnalyzer.php
+msgid "Object Cache available (%s) — enabling a persistent object cache drop-in can reduce DB queries."
+msgstr ""
+
+#: includes/Admin/SiteAnalyzer.php
+msgid "Conflict warning: %s is active alongside Speedex."
+msgstr ""
+
+#: includes/Admin/SiteAnalyzer.php
+msgid "Could not fetch homepage HTML for advanced inspection."
+msgstr ""
+
+#: includes/Admin/SiteAnalyzer.php
+msgid "CLS risk: %1$d of %2$d images are missing explicit width/height attributes."
+msgstr ""
+
+#: includes/Admin/SiteAnalyzer.php
+msgid "LCP protection: %d above-the-fold image(s) added to Lazy Load exclusions."
+msgstr ""
+
+#: includes/Admin/SiteAnalyzer.php
+msgid "Found %d external origin(s) and prepared Preconnect / DNS Prefetch hints."
+msgstr ""
+
+#: includes/Admin/SiteAnalyzer.php
+msgid "Web fonts / icon fonts detected — font-display: swap recommended to prevent invisible text and CLS shifts."
+msgstr ""
+
+#: includes/Admin/SiteAnalyzer.php
+msgid "Heavy third-party script detected (%s) — Delay JavaScript Until Interaction recommended to cut TBT."
+msgstr ""
+
+#: includes/Admin/SiteAnalyzer.php
+msgid "Hero CSS background image detected — LCP preload hint (fetchpriority=\"high\") recommended."
+msgstr ""
+
+#: includes/Admin/SiteAnalyzer.php
+msgid "Protected %d critical script(s) in Defer/Delay exclusions."
+msgstr ""
+
+#: includes/Admin/SiteAnalyzer.php
+msgid "Render-blocking CSS: %d stylesheets found — Remove Unused CSS (On Interaction) recommended."
+msgstr ""
+
+#: includes/Admin/SiteAnalyzer.php
+msgid "YouTube embed detected — YouTube Facade recommended to cut initial JS payload."
+msgstr ""
+
+#: includes/Admin/SiteAnalyzer.php
+msgid "Large DOM warning (~%d common nodes): reducing page builder wrappers can improve INP/TBT."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Converted %d image file(s) in this batch."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Deleted %d Speedex-converted file(s). Original uploads were not touched."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Convert Existing Images (Batch of 20)"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Delete Speedex-Converted Files"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Only files generated by Speedex are tracked and removed; manually uploaded media files are never deleted."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "All Speedex settings have been reset to defaults and the cache has been purged."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Reset All Settings"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "This restores all Speedex settings to their initial defaults, clears the preload queue, and purges all cached pages."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "I understand this will reset all Speedex settings to defaults."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Images needing WebP/AVIF"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "WebP / AVIF Images"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "MyISAM Tables (InnoDB)"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "On Interaction: waits for user input. Async: loads non-blocking right after download. Remove: drops unused stylesheets completely."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Recommended for Your Site"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Auto: detects server automatically. LiteSpeed: native X-LiteSpeed headers. Apache: .htaccess rules. Nginx: ready config snippet. PHP: portable fallback."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "WebP: widest browser support and fast encoding. AVIF: smaller file sizes, slightly slower encoding."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Off: manual only. Daily / Weekly / Monthly: runs enabled cleanup tasks automatically in the background."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "InnoDB Support"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Available"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Unavailable"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Known Deleted Plugins"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "No orphan tables detected."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Select"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Delete"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Force Swap in Local Font Stylesheets"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Patch local icon and webfont CSS files (e.g. TTF/WOFF2) with font-display: swap to eliminate invisible text warnings."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Remove Unused Preconnect Hints"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Automatically skip preconnect hints for delayed third-party scripts (such as Google Tag Manager) when Delay JavaScript is active."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Designed & Developed by WpGit.iR"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Unrecognized Custom Tables"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "No confirmed deleted-plugin tables detected."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Protected / Unrecognized Tables (Read-Only)"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "These tables may belong to custom code, themes, or active plugins and cannot be deleted blindly from here."
 msgstr ""

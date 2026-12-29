@@ -9,6 +9,7 @@ namespace Speedex;
 
 use Speedex\Admin\AdminBar;
 use Speedex\Admin\AdminPage;
+use Speedex\Admin\ConflictNotice;
 use Speedex\Cli\SpeedexCommand;
 use Speedex\Media\ImageConverter;
 use Speedex\PageCache\Installer;
@@ -112,9 +113,6 @@ final class Plugin {
 		}
 		$this->booted = true;
 
-		// Load translations on init to stay compliant with WordPress 6.7+ JIT rules.
-		add_action( 'init', array( $this, 'load_textdomain' ), 0 );
-
 		// Emit native LiteSpeed cache headers on front-end requests when active.
 		add_action( 'send_headers', array( $this, 'maybe_send_litespeed_headers' ), 5 );
 
@@ -130,24 +128,12 @@ final class Plugin {
 		// Register WP-CLI commands only when running under WP-CLI.
 		SpeedexCommand::register();
 
-		// Register admin bar quick menu and dashboard settings panel.
+		// Register admin bar quick menu, conflict notice, and dashboard settings panel.
 		( new AdminBar() )->register_hooks();
 		if ( is_admin() ) {
+			( new ConflictNotice() )->register_hooks();
 			( new AdminPage( $this->settings() ) )->register_hooks();
 		}
-	}
-
-	/**
-	 * Load plugin text domain for local translation files.
-	 *
-	 * @return void
-	 */
-	public function load_textdomain() {
-		load_plugin_textdomain(
-			'speedex',
-			false,
-			dirname( SPEEDEX_BASENAME ) . '/languages'
-		);
 	}
 
 	/**
@@ -301,6 +287,7 @@ final class Plugin {
 		if ( defined( 'WP_CONTENT_DIR' ) ) {
 			$installer = new Installer();
 			$installer->uninstall( trailingslashit( WP_CONTENT_DIR ) . 'advanced-cache.php' );
+			$installer->disable_wp_cache();
 		}
 	}
 }

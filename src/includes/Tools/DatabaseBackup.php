@@ -91,16 +91,17 @@ final class DatabaseBackup {
 	 * @return string Complete SQL dump string.
 	 */
 	public function export_sql( $batch_size = 250 ) {
-		if ( null === $this->wpdb ) {
+		$wpdb = $this->wpdb;
+		if ( null === $wpdb ) {
 			return '';
 		}
 
 		$batch_size = max( 10, min( 1000, (int) $batch_size ) );
-		$prefix     = (string) $this->wpdb->prefix;
+		$prefix     = (string) $wpdb->prefix;
 		$db_name    = defined( 'DB_NAME' ) ? (string) DB_NAME : '';
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$tables = $this->wpdb->get_col( 'SHOW TABLES' );
+		$tables = $wpdb->get_col( 'SHOW TABLES' );
 		if ( ! is_array( $tables ) ) {
 			return '';
 		}
@@ -113,8 +114,8 @@ final class DatabaseBackup {
 				continue;
 			}
 
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			$create_row = $this->wpdb->get_row( "SHOW CREATE TABLE `{$table}`", ARRAY_N );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Read-only SHOW CREATE TABLE for backup export; $table is strictly validated against SHOW TABLES, $prefix, and /^[A-Za-z0-9_]+$/.
+			$create_row = $wpdb->get_row( "SHOW CREATE TABLE `{$table}`", ARRAY_N );
 			if ( ! is_array( $create_row ) || empty( $create_row[1] ) ) {
 				continue;
 			}
@@ -125,10 +126,10 @@ final class DatabaseBackup {
 
 			$offset = 0;
 			do {
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-				$rows = $this->wpdb->get_results(
-					$this->wpdb->prepare(
-						"SELECT * FROM `{$table}` LIMIT %d OFFSET %d",
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- $table is strictly validated against SHOW TABLES, $prefix, and /^[A-Za-z0-9_]+$/.
+				$rows = $wpdb->get_results(
+					$wpdb->prepare(
+						"SELECT * FROM `{$table}` LIMIT %d OFFSET %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Validated table identifier (WP 5.8+ compatible).
 						$batch_size,
 						$offset
 					),
@@ -259,14 +260,15 @@ final class DatabaseBackup {
 			'errors'   => 0,
 		);
 
-		if ( ! $backup_confirmed || null === $this->wpdb || '' === trim( (string) $sql ) ) {
+		$wpdb = $this->wpdb;
+		if ( ! $backup_confirmed || null === $wpdb || '' === trim( (string) $sql ) ) {
 			return $summary;
 		}
 
 		$statements = $this->split_sql_statements( $sql );
 		foreach ( $statements as $statement ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
-			$res = $this->wpdb->query( $statement );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Executes admin-uploaded .sql restore statements only after explicit backup confirmation.
+			$res = $wpdb->query( $statement );
 			if ( false === $res ) {
 				++$summary['errors'];
 			} else {

@@ -63,6 +63,10 @@ final class OrphanTablesScanner {
 		'redirection_404'             => 'redirection',
 		'e_events'                    => 'elementor',
 		'e_submissions'               => 'elementor-pro',
+		'e_submissions_actions_log'   => 'elementor-pro',
+		'e_submissions_values'        => 'elementor-pro',
+		'e_notes'                     => 'elementor-pro',
+		'e_notes_users_relations'     => 'elementor-pro',
 		'wfconfig'                    => 'wordfence',
 		'wfhits'                      => 'wordfence',
 		'wflogins'                    => 'wordfence',
@@ -74,6 +78,27 @@ final class OrphanTablesScanner {
 		'woocommerce_sessions'        => 'woocommerce',
 		'litespeed_url'               => 'litespeed-cache',
 		'litespeed_url_file'          => 'litespeed-cache',
+		'litespeed_avatar'            => 'litespeed-cache',
+		'actionscheduler_actions'     => 'action-scheduler',
+		'actionscheduler_claims'      => 'action-scheduler',
+		'actionscheduler_groups'      => 'action-scheduler',
+		'actionscheduler_logs'        => 'action-scheduler',
+	);
+
+	/**
+	 * Shared library table prefixes used internally by many active WordPress plugins.
+	 * Never flagged as deleted/orphan tables.
+	 */
+	const PROTECTED_LIBRARY_PREFIXES = array(
+		'actionscheduler_',
+		'wc_',
+		'woocommerce_',
+		'e_',
+		'rank_math_',
+		'litespeed_',
+		'wpforms_',
+		'wpmailsmtp_',
+		'easy_mcp_ai_',
 	);
 
 	/**
@@ -125,19 +150,60 @@ final class OrphanTablesScanner {
 
 		$normalized_slugs = array_map( 'strtolower', $installed_plugin_slugs );
 
+		// Shared Action Scheduler tables are used by WooCommerce, Rank Math, Site Kit, Elementor, etc.
+		if ( 0 === strpos( $suffix, 'actionscheduler_' ) ) {
+			return array(
+				'status' => 'installed_plugin',
+				'plugin' => 'action-scheduler',
+			);
+		}
+
 		if ( isset( self::KNOWN_PLUGIN_SIGNATURES[ $suffix ] ) ) {
 			$slug = strtolower( self::KNOWN_PLUGIN_SIGNATURES[ $suffix ] );
-			if ( in_array( $slug, $normalized_slugs, true ) ) {
-				return array(
-					'status' => 'installed_plugin',
-					'plugin' => $slug,
-				);
+			// Match exact slug or base plugin slug variants (e.g. elementor-pro / elementor-pro-updater).
+			$base_slug = preg_replace( '/-updater$/', '', $slug );
+			foreach ( $normalized_slugs as $installed ) {
+				if ( $installed === $slug || $installed === $base_slug || 0 === strpos( $installed, $slug . '-' ) ) {
+					return array(
+						'status' => 'installed_plugin',
+						'plugin' => $installed,
+					);
+				}
 			}
 
 			return array(
 				'status' => 'known_deleted',
 				'plugin' => $slug,
 			);
+		}
+
+		// Protect any table whose prefix matches an installed plugin slug (active or inactive).
+		// Example: plugin "easy-mcp-ai" protects all "easy_mcp_ai_*" tables.
+		foreach ( $normalized_slugs as $installed ) {
+			$slug_prefix = str_replace( '-', '_', $installed );
+			if ( strlen( $slug_prefix ) >= 4 && ( $suffix === $slug_prefix || 0 === strpos( $suffix, $slug_prefix . '_' ) ) ) {
+				return array(
+					'status' => 'installed_plugin',
+					'plugin' => $installed,
+				);
+			}
+			$base_prefix = preg_replace( '/_updater$/', '', $slug_prefix );
+			if ( is_string( $base_prefix ) && strlen( $base_prefix ) >= 4 && $base_prefix !== $slug_prefix && 0 === strpos( $suffix, $base_prefix . '_' ) ) {
+				return array(
+					'status' => 'installed_plugin',
+					'plugin' => $installed,
+				);
+			}
+		}
+
+		// Protect known active plugin prefixes even when installed under custom folder names.
+		foreach ( self::PROTECTED_LIBRARY_PREFIXES as $lib_prefix ) {
+			if ( 0 === strpos( $suffix, $lib_prefix ) ) {
+				return array(
+					'status' => 'unknown',
+					'plugin' => '',
+				);
+			}
 		}
 
 		return array(
@@ -194,17 +260,18 @@ final class OrphanTablesScanner {
 			'unknown'       => array(),
 		);
 
-		if ( null === $this->wpdb || ! defined( 'DB_NAME' ) ) {
+		$wpdb = $this->wpdb;
+		if ( null === $wpdb || ! defined( 'DB_NAME' ) ) {
 			return $groups;
 		}
 
-		$prefix          = (string) $this->wpdb->prefix;
-		$like            = $this->wpdb->esc_like( $prefix ) . '%';
+		$prefix          = (string) $wpdb->prefix;
+		$like            = $wpdb->esc_like( $prefix ) . '%';
 		$installed_slugs = $this->get_installed_plugin_slugs();
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$rows = $this->wpdb->get_results(
-			$this->wpdb->prepare(
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
 				'SELECT TABLE_NAME AS name, TABLE_ROWS AS row_count, (DATA_LENGTH + INDEX_LENGTH) AS size_bytes FROM information_schema.TABLES WHERE TABLE_SCHEMA = %s AND TABLE_NAME LIKE %s ORDER BY TABLE_NAME ASC',
 				DB_NAME,
 				$like

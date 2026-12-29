@@ -64,6 +64,36 @@ final class Tweaks {
 			remove_action( 'wp_head', 'wp_shortlink_wp_head' );
 		}
 
+		if ( $this->settings->get( 'remove_feed_links', false ) ) {
+			remove_action( 'wp_head', 'feed_links', 2 );
+			remove_action( 'wp_head', 'feed_links_extra', 3 );
+		}
+
+		if ( $this->settings->get( 'disable_rss_feeds', false ) ) {
+			add_action( 'do_feed', array( $this, 'redirect_rss_feed' ), 1 );
+			add_action( 'do_feed_rdf', array( $this, 'redirect_rss_feed' ), 1 );
+			add_action( 'do_feed_rss', array( $this, 'redirect_rss_feed' ), 1 );
+			add_action( 'do_feed_rss2', array( $this, 'redirect_rss_feed' ), 1 );
+			add_action( 'do_feed_atom', array( $this, 'redirect_rss_feed' ), 1 );
+		}
+
+		if ( $this->settings->get( 'disable_password_strength', false ) ) {
+			add_action( 'wp_print_scripts', array( $this, 'disable_password_strength_meter' ), 100 );
+		}
+
+		if ( $this->settings->get( 'disable_global_styles', false ) ) {
+			remove_action( 'wp_enqueue_scripts', 'wp_enqueue_global_styles' );
+			remove_action( 'wp_body_open', 'wp_global_styles_render_svg_filters' );
+		}
+
+		if ( $this->settings->get( 'separate_block_assets', false ) ) {
+			add_filter( 'should_load_separate_core_block_assets', '__return_true' );
+		}
+
+		if ( $this->settings->get( 'disable_google_maps', false ) ) {
+			add_action( 'wp_enqueue_scripts', array( $this, 'disable_google_maps_scripts' ), 100 );
+		}
+
 		if ( $this->settings->get( 'disable_dashicons', false ) ) {
 			add_action( 'wp_enqueue_scripts', array( $this, 'disable_dashicons' ), 100 );
 		}
@@ -108,6 +138,50 @@ final class Tweaks {
 		remove_action( 'wp_head', 'wp_oembed_add_host_js' );
 		if ( ! is_admin() ) {
 			wp_deregister_script( 'wp-embed' );
+		}
+	}
+
+	/**
+	 * Redirect core RSS/Atom feeds back to the parent page.
+	 *
+	 * @return void
+	 */
+	public function redirect_rss_feed() {
+		if ( function_exists( 'wp_safe_redirect' ) && function_exists( 'home_url' ) ) {
+			wp_safe_redirect( home_url( '/' ), 301 );
+			exit;
+		}
+	}
+
+	/**
+	 * Dequeue zxcvbn password strength meter outside core profile screens.
+	 *
+	 * @return void
+	 */
+	public function disable_password_strength_meter() {
+		if ( ! is_admin() ) {
+			wp_dequeue_script( 'wc-password-strength-meter' );
+			wp_dequeue_script( 'zxcvbn-async' );
+			wp_dequeue_script( 'password-strength-meter' );
+		}
+	}
+
+	/**
+	 * Dequeue Google Maps API scripts when disabled by admin settings.
+	 *
+	 * @return void
+	 */
+	public function disable_google_maps_scripts() {
+		if ( is_admin() || ! isset( $GLOBALS['wp_scripts'] ) || ! is_object( $GLOBALS['wp_scripts'] ) ) {
+			return;
+		}
+		foreach ( $GLOBALS['wp_scripts']->queue as $handle ) {
+			if ( isset( $GLOBALS['wp_scripts']->registered[ $handle ] ) ) {
+				$src = (string) $GLOBALS['wp_scripts']->registered[ $handle ]->src;
+				if ( false !== stripos( $src, 'maps.googleapis.com' ) || false !== stripos( $src, 'maps.google.com' ) ) {
+					wp_dequeue_script( $handle );
+				}
+			}
 		}
 	}
 

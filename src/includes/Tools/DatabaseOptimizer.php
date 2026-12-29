@@ -96,15 +96,16 @@ final class DatabaseOptimizer {
 	 * @return int
 	 */
 	public function count_revisions( $keep = 0 ) {
-		if ( null === $this->wpdb ) {
+		$wpdb = $this->wpdb;
+		if ( null === $wpdb ) {
 			return 0;
 		}
 
 		$keep = max( 0, (int) $keep );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$total = (int) $this->wpdb->get_var(
-			$this->wpdb->prepare(
-				"SELECT COUNT(ID) FROM {$this->wpdb->posts} WHERE post_type = %s",
+		$total = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(ID) FROM {$wpdb->posts} WHERE post_type = %s",
 				'revision'
 			)
 		);
@@ -123,16 +124,17 @@ final class DatabaseOptimizer {
 	 * @return int Number of deleted revision rows.
 	 */
 	public function clean_revisions( $keep = 0 ) {
-		if ( null === $this->wpdb ) {
+		$wpdb = $this->wpdb;
+		if ( null === $wpdb ) {
 			return 0;
 		}
 
 		$keep = max( 0, (int) $keep );
 		if ( 0 === $keep ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			return (int) $this->wpdb->query(
-				$this->wpdb->prepare(
-					"DELETE FROM {$this->wpdb->posts} WHERE post_type = %s",
+			return (int) $wpdb->query(
+				$wpdb->prepare(
+					"DELETE FROM {$wpdb->posts} WHERE post_type = %s",
 					'revision'
 				)
 			);
@@ -146,13 +148,13 @@ final class DatabaseOptimizer {
 		$deleted = 0;
 		foreach ( array_chunk( $ids, 200 ) as $chunk ) {
 			$placeholders = implode( ',', array_fill( 0, count( $chunk ), '%d' ) );
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
-			$sql = $this->wpdb->prepare(
-				"DELETE FROM {$this->wpdb->posts} WHERE ID IN ({$placeholders}) AND post_type = %s",
-				array_merge( $chunk, array( 'revision' ) )
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Dynamic placeholder list built exclusively from integer %d tokens.
+			$deleted += (int) $wpdb->query(
+				$wpdb->prepare(
+					"DELETE FROM {$wpdb->posts} WHERE ID IN ({$placeholders}) AND post_type = %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+					array_merge( $chunk, array( 'revision' ) )
+				)
 			);
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
-			$deleted += (int) $this->wpdb->query( $sql );
 		}
 
 		return $deleted;
@@ -164,14 +166,15 @@ final class DatabaseOptimizer {
 	 * @return int
 	 */
 	public function count_auto_drafts() {
-		if ( null === $this->wpdb ) {
+		$wpdb = $this->wpdb;
+		if ( null === $wpdb ) {
 			return 0;
 		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		return (int) $this->wpdb->get_var(
-			$this->wpdb->prepare(
-				"SELECT COUNT(ID) FROM {$this->wpdb->posts} WHERE post_status = %s",
+		return (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(ID) FROM {$wpdb->posts} WHERE post_status = %s",
 				'auto-draft'
 			)
 		);
@@ -183,14 +186,15 @@ final class DatabaseOptimizer {
 	 * @return int
 	 */
 	public function clean_auto_drafts() {
-		if ( null === $this->wpdb ) {
+		$wpdb = $this->wpdb;
+		if ( null === $wpdb ) {
 			return 0;
 		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		return (int) $this->wpdb->query(
-			$this->wpdb->prepare(
-				"DELETE FROM {$this->wpdb->posts} WHERE post_status = %s",
+		return (int) $wpdb->query(
+			$wpdb->prepare(
+				"DELETE FROM {$wpdb->posts} WHERE post_status = %s",
 				'auto-draft'
 			)
 		);
@@ -202,14 +206,15 @@ final class DatabaseOptimizer {
 	 * @return int
 	 */
 	public function count_trashed_posts() {
-		if ( null === $this->wpdb ) {
+		$wpdb = $this->wpdb;
+		if ( null === $wpdb ) {
 			return 0;
 		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		return (int) $this->wpdb->get_var(
-			$this->wpdb->prepare(
-				"SELECT COUNT(ID) FROM {$this->wpdb->posts} WHERE post_status = %s",
+		return (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(ID) FROM {$wpdb->posts} WHERE post_status = %s",
 				'trash'
 			)
 		);
@@ -221,14 +226,15 @@ final class DatabaseOptimizer {
 	 * @return int
 	 */
 	public function clean_trashed_posts() {
-		if ( null === $this->wpdb ) {
+		$wpdb = $this->wpdb;
+		if ( null === $wpdb ) {
 			return 0;
 		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		return (int) $this->wpdb->query(
-			$this->wpdb->prepare(
-				"DELETE FROM {$this->wpdb->posts} WHERE post_status = %s",
+		return (int) $wpdb->query(
+			$wpdb->prepare(
+				"DELETE FROM {$wpdb->posts} WHERE post_status = %s",
 				'trash'
 			)
 		);
@@ -240,14 +246,15 @@ final class DatabaseOptimizer {
 	 * @return int
 	 */
 	public function count_spam_comments() {
-		if ( null === $this->wpdb ) {
+		$wpdb = $this->wpdb;
+		if ( null === $wpdb ) {
 			return 0;
 		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		return (int) $this->wpdb->get_var(
-			$this->wpdb->prepare(
-				"SELECT COUNT(comment_ID) FROM {$this->wpdb->comments} WHERE comment_approved = %s",
+		return (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(comment_ID) FROM {$wpdb->comments} WHERE comment_approved = %s",
 				'spam'
 			)
 		);
@@ -259,14 +266,15 @@ final class DatabaseOptimizer {
 	 * @return int
 	 */
 	public function clean_spam_comments() {
-		if ( null === $this->wpdb ) {
+		$wpdb = $this->wpdb;
+		if ( null === $wpdb ) {
 			return 0;
 		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		return (int) $this->wpdb->query(
-			$this->wpdb->prepare(
-				"DELETE FROM {$this->wpdb->comments} WHERE comment_approved = %s",
+		return (int) $wpdb->query(
+			$wpdb->prepare(
+				"DELETE FROM {$wpdb->comments} WHERE comment_approved = %s",
 				'spam'
 			)
 		);
@@ -278,14 +286,15 @@ final class DatabaseOptimizer {
 	 * @return int
 	 */
 	public function count_trashed_comments() {
-		if ( null === $this->wpdb ) {
+		$wpdb = $this->wpdb;
+		if ( null === $wpdb ) {
 			return 0;
 		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		return (int) $this->wpdb->get_var(
-			$this->wpdb->prepare(
-				"SELECT COUNT(comment_ID) FROM {$this->wpdb->comments} WHERE comment_approved = %s",
+		return (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(comment_ID) FROM {$wpdb->comments} WHERE comment_approved = %s",
 				'trash'
 			)
 		);
@@ -297,14 +306,15 @@ final class DatabaseOptimizer {
 	 * @return int
 	 */
 	public function clean_trashed_comments() {
-		if ( null === $this->wpdb ) {
+		$wpdb = $this->wpdb;
+		if ( null === $wpdb ) {
 			return 0;
 		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		return (int) $this->wpdb->query(
-			$this->wpdb->prepare(
-				"DELETE FROM {$this->wpdb->comments} WHERE comment_approved = %s",
+		return (int) $wpdb->query(
+			$wpdb->prepare(
+				"DELETE FROM {$wpdb->comments} WHERE comment_approved = %s",
 				'trash'
 			)
 		);
@@ -316,15 +326,16 @@ final class DatabaseOptimizer {
 	 * @return int
 	 */
 	public function count_expired_transients() {
-		if ( null === $this->wpdb ) {
+		$wpdb = $this->wpdb;
+		if ( null === $wpdb ) {
 			return 0;
 		}
 
-		$like = $this->wpdb->esc_like( '_transient_timeout_' ) . '%';
+		$like = $wpdb->esc_like( '_transient_timeout_' ) . '%';
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		return (int) $this->wpdb->get_var(
-			$this->wpdb->prepare(
-				"SELECT COUNT(option_id) FROM {$this->wpdb->options} WHERE option_name LIKE %s AND CAST(option_value AS UNSIGNED) < %d",
+		return (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(option_id) FROM {$wpdb->options} WHERE option_name LIKE %s AND CAST(option_value AS UNSIGNED) < %d",
 				$like,
 				time()
 			)
@@ -337,15 +348,16 @@ final class DatabaseOptimizer {
 	 * @return int Number of deleted option rows.
 	 */
 	public function clean_expired_transients() {
-		if ( null === $this->wpdb ) {
+		$wpdb = $this->wpdb;
+		if ( null === $wpdb ) {
 			return 0;
 		}
 
-		$like = $this->wpdb->esc_like( '_transient_timeout_' ) . '%';
+		$like = $wpdb->esc_like( '_transient_timeout_' ) . '%';
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$expired_keys = $this->wpdb->get_col(
-			$this->wpdb->prepare(
-				"SELECT option_name FROM {$this->wpdb->options} WHERE option_name LIKE %s AND CAST(option_value AS UNSIGNED) < %d",
+		$expired_keys = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s AND CAST(option_value AS UNSIGNED) < %d",
 				$like,
 				time()
 			)
@@ -359,9 +371,9 @@ final class DatabaseOptimizer {
 		foreach ( $expired_keys as $timeout_key ) {
 			$value_key = str_replace( '_transient_timeout_', '_transient_', (string) $timeout_key );
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$deleted += (int) $this->wpdb->query(
-				$this->wpdb->prepare(
-					"DELETE FROM {$this->wpdb->options} WHERE option_name IN (%s, %s)",
+			$deleted += (int) $wpdb->query(
+				$wpdb->prepare(
+					"DELETE FROM {$wpdb->options} WHERE option_name IN (%s, %s)",
 					$timeout_key,
 					$value_key
 				)
@@ -377,13 +389,14 @@ final class DatabaseOptimizer {
 	 * @return int Number of optimized tables.
 	 */
 	public function optimize_tables() {
-		if ( null === $this->wpdb ) {
+		$wpdb = $this->wpdb;
+		if ( null === $wpdb ) {
 			return 0;
 		}
 
-		$prefix = (string) $this->wpdb->prefix;
+		$prefix = (string) $wpdb->prefix;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$tables    = $this->wpdb->get_col( 'SHOW TABLES' );
+		$tables    = $wpdb->get_col( 'SHOW TABLES' );
 		$optimized = 0;
 
 		if ( ! is_array( $tables ) ) {
@@ -395,8 +408,8 @@ final class DatabaseOptimizer {
 			if ( ! $this->is_valid_table_identifier( $table, $prefix ) ) {
 				continue;
 			}
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			$this->wpdb->query( "OPTIMIZE TABLE `{$table}`" );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- $table is strictly validated by is_valid_table_identifier() against $prefix and /^[A-Za-z0-9_]+$/.
+			$wpdb->query( "OPTIMIZE TABLE `{$table}`" );
 			++$optimized;
 		}
 
@@ -436,16 +449,17 @@ final class DatabaseOptimizer {
 	 * @return array<int, array<string, mixed>>
 	 */
 	public function get_myisam_tables() {
-		if ( null === $this->wpdb || ! defined( 'DB_NAME' ) ) {
+		$wpdb = $this->wpdb;
+		if ( null === $wpdb || ! defined( 'DB_NAME' ) ) {
 			return array();
 		}
 
-		$prefix = (string) $this->wpdb->prefix;
-		$like   = $this->wpdb->esc_like( $prefix ) . '%';
+		$prefix = (string) $wpdb->prefix;
+		$like   = $wpdb->esc_like( $prefix ) . '%';
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$rows = $this->wpdb->get_results(
-			$this->wpdb->prepare(
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
 				'SELECT TABLE_NAME AS name, TABLE_ROWS AS row_count, (DATA_LENGTH + INDEX_LENGTH) AS size_bytes FROM information_schema.TABLES WHERE TABLE_SCHEMA = %s AND TABLE_NAME LIKE %s AND ENGINE = %s ORDER BY TABLE_NAME ASC',
 				DB_NAME,
 				$like,
@@ -488,12 +502,13 @@ final class DatabaseOptimizer {
 			'errors'    => array(),
 		);
 
-		if ( ! $backup_confirmed || null === $this->wpdb || ! $this->supports_innodb() ) {
+		$wpdb = $this->wpdb;
+		if ( ! $backup_confirmed || null === $wpdb || ! $this->supports_innodb() ) {
 			$result['skipped'] = array_values( array_map( 'strval', $tables ) );
 			return $result;
 		}
 
-		$prefix  = (string) $this->wpdb->prefix;
+		$prefix  = (string) $wpdb->prefix;
 		$allowed = array();
 		foreach ( $this->get_myisam_tables() as $entry ) {
 			$allowed[ $entry['name'] ] = true;
@@ -506,8 +521,8 @@ final class DatabaseOptimizer {
 				continue;
 			}
 
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			$ok = $this->wpdb->query( "ALTER TABLE `{$table}` ENGINE=InnoDB" );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Explicit admin opt-in MyISAM to InnoDB conversion requiring backup confirmation; $table is validated against information_schema MyISAM allow-list.
+			$ok = $wpdb->query( "ALTER TABLE `{$table}` ENGINE=InnoDB" );
 			if ( false === $ok ) {
 				$result['errors'][] = $table;
 			} else {
@@ -562,10 +577,11 @@ final class DatabaseOptimizer {
 	 * @return array<int, int>
 	 */
 	private function get_revision_ids_to_delete( $keep ) {
+		$wpdb = $this->wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$rows = $this->wpdb->get_results(
-			$this->wpdb->prepare(
-				"SELECT ID, post_parent FROM {$this->wpdb->posts} WHERE post_type = %s ORDER BY post_parent ASC, post_date_gmt DESC, ID DESC",
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT ID, post_parent FROM {$wpdb->posts} WHERE post_type = %s ORDER BY post_parent ASC, post_date_gmt DESC, ID DESC",
 				'revision'
 			),
 			ARRAY_A

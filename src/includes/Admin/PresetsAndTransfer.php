@@ -162,4 +162,109 @@ final class PresetsAndTransfer {
 
 		return $settings->update( $decoded['settings'] );
 	}
+
+	/**
+	 * Migrate compatible options from another installed caching/optimization plugin.
+	 *
+	 * @param string   $source   Source key: 'wp_rocket', 'perfmatters', 'litespeed', or 'speedino'.
+	 * @param Settings $settings Settings repository.
+	 * @return array<string, mixed>|null Summary with 'imported_count' and 'settings', or null if unavailable.
+	 */
+	public function import_from_plugin( $source, Settings $settings ) {
+		if ( ! function_exists( 'get_option' ) ) {
+			return null;
+		}
+
+		$source = strtolower( trim( (string) $source ) );
+		$mapped = array();
+
+		if ( 'wp_rocket' === $source ) {
+			$opt = get_option( 'wp_rocket_settings', array() );
+			if ( ! is_array( $opt ) || empty( $opt ) ) {
+				return null;
+			}
+			$mapped = array(
+				'cache_mobile'          => ! empty( $opt['cache_mobile'] ),
+				'cache_logged_in'       => ! empty( $opt['cache_logged_user'] ),
+				'cache_preload'         => ! empty( $opt['manual_preload'] ),
+				'minify_css'            => ! empty( $opt['minify_css'] ),
+				'minify_js'             => ! empty( $opt['minify_js'] ),
+				'defer_js'              => ! empty( $opt['defer_all_js'] ),
+				'delay_js'              => ! empty( $opt['delay_js'] ),
+				'lazy_load_images'      => ! empty( $opt['lazyload'] ),
+				'lazy_load_iframes'     => ! empty( $opt['lazyload_iframes'] ),
+				'disable_emojis'        => ! empty( $opt['emoji'] ),
+				'disable_embeds'        => ! empty( $opt['embeds'] ),
+				'cache_exclude_urls'    => isset( $opt['cache_reject_uri'] ) ? $opt['cache_reject_uri'] : array(),
+				'cache_exclude_cookies' => isset( $opt['cache_reject_cookies'] ) ? $opt['cache_reject_cookies'] : array(),
+				'delay_js_exclude'      => isset( $opt['delay_js_exclusions'] ) ? $opt['delay_js_exclusions'] : array(),
+			);
+		} elseif ( 'perfmatters' === $source ) {
+			$opt = get_option( 'perfmatters_options', array() );
+			if ( ! is_array( $opt ) || empty( $opt ) ) {
+				return null;
+			}
+			$mapped = array(
+				'disable_emojis'         => ! empty( $opt['disable_emojis'] ),
+				'disable_embeds'         => ! empty( $opt['disable_embeds'] ),
+				'disable_xmlrpc'         => ! empty( $opt['disable_xmlrpc'] ),
+				'disable_dashicons'      => ! empty( $opt['disable_dashicons'] ),
+				'remove_jquery_migrate'  => ! empty( $opt['remove_jquery_migrate'] ),
+				'hide_wp_version'        => ! empty( $opt['hide_wp_version'] ),
+				'remove_rsd_link'        => ! empty( $opt['remove_rsd_link'] ),
+				'remove_shortlink'       => ! empty( $opt['remove_shortlink'] ),
+				'disable_self_pingbacks' => ! empty( $opt['disable_self_pingbacks'] ),
+				'disable_google_fonts'   => ! empty( $opt['disable_google_fonts'] ),
+				'lazy_load_images'       => ! empty( $opt['lazyload']['lazy_loading'] ),
+				'lazy_load_iframes'      => ! empty( $opt['lazyload']['lazy_loading_iframes'] ),
+				'defer_js'               => ! empty( $opt['assets']['defer_js'] ),
+				'delay_js'               => ! empty( $opt['assets']['delay_js'] ),
+			);
+		} elseif ( 'litespeed' === $source ) {
+			$opt = get_option( 'litespeed.conf.cache', null );
+			if ( null === $opt ) {
+				return null;
+			}
+			$mapped = array(
+				'page_cache'            => (bool) get_option( 'litespeed.conf.cache', false ),
+				'cache_mobile'          => (bool) get_option( 'litespeed.conf.cache-mobile', true ),
+				'cache_logged_in'       => (bool) get_option( 'litespeed.conf.cache-priv', false ),
+				'minify_css'            => (bool) get_option( 'litespeed.conf.optm-css_min', false ),
+				'combine_css'           => (bool) get_option( 'litespeed.conf.optm-css_comb', false ),
+				'minify_js'             => (bool) get_option( 'litespeed.conf.optm-js_min', false ),
+				'combine_js'            => (bool) get_option( 'litespeed.conf.optm-js_comb', false ),
+				'minify_html'           => (bool) get_option( 'litespeed.conf.optm-html_min', false ),
+				'lazy_load_images'      => (bool) get_option( 'litespeed.conf.media-lazy', false ),
+				'lazy_load_iframes'     => (bool) get_option( 'litespeed.conf.media-iframe_lazy', false ),
+				'browser_cache'         => (bool) get_option( 'litespeed.conf.cache-browser', false ),
+				'cache_exclude_urls'    => get_option( 'litespeed.conf.cache-exc', array() ),
+				'cache_exclude_cookies' => get_option( 'litespeed.conf.cache-exc_cookies', array() ),
+			);
+		} elseif ( 'speedino' === $source ) {
+			$opt = get_option( 'speedino_settings', array() );
+			if ( ! is_array( $opt ) || empty( $opt ) ) {
+				return null;
+			}
+			$known_keys = array_keys( Settings::defaults() );
+			foreach ( $known_keys as $k ) {
+				if ( array_key_exists( $k, $opt ) ) {
+					$mapped[ $k ] = $opt[ $k ];
+				}
+			}
+		} else {
+			return null;
+		}
+
+		if ( empty( $mapped ) ) {
+			return null;
+		}
+
+		$merged = array_merge( $settings->all(), $mapped );
+		$saved  = $settings->update( $merged );
+
+		return array(
+			'imported_count' => count( $mapped ),
+			'settings'       => $saved,
+		);
+	}
 }

@@ -7,6 +7,7 @@
 
 namespace Speedex\PageCache;
 
+use Speedex\Optimize\HtmlPipeline;
 use Speedex\Settings;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -95,9 +96,33 @@ final class PageCacheManager {
 		add_action( 'template_redirect', array( $this, 'maybe_start_buffer' ), 0 );
 		add_action( 'save_post', array( $this, 'on_content_changed' ), 20 );
 		add_action( 'deleted_post', array( $this, 'on_content_changed' ), 20 );
+		add_action( 'transition_post_status', array( $this, 'on_post_status_changed' ), 20, 3 );
 		add_action( 'switch_theme', array( $this, 'purge_all' ), 20 );
+		add_action( 'activated_plugin', array( $this, 'purge_all' ), 20 );
+		add_action( 'deactivated_plugin', array( $this, 'purge_all' ), 20 );
+		add_action( 'deleted_plugin', array( $this, 'purge_all' ), 20 );
+		add_action( 'upgrader_process_complete', array( $this, 'purge_all' ), 20 );
+		add_action( 'wp_update_nav_menu', array( $this, 'purge_all' ), 20 );
+		add_action( 'customize_save_after', array( $this, 'purge_all' ), 20 );
+		add_action( 'update_option_sidebars_widgets', array( $this, 'purge_all' ), 20 );
+		add_action( 'woocommerce_update_product', array( $this, 'purge_all' ), 20 );
+		add_action( 'woocommerce_new_product', array( $this, 'purge_all' ), 20 );
+		add_action( 'woocommerce_product_set_stock', array( $this, 'purge_all' ), 20 );
 		add_action( 'comment_post', array( $this, 'on_comment_posted' ), 20, 2 );
 		add_action( 'speedex_preload_cron', array( $this, 'run_preload_cron' ) );
+	}
+
+	/**
+	 * Purge cache whenever a post, page, or product transitions to/from publish.
+	 *
+	 * @param string $new_status New post status.
+	 * @param string $old_status Previous post status.
+	 * @return void
+	 */
+	public function on_post_status_changed( $new_status, $old_status ) {
+		if ( 'publish' === $new_status || 'publish' === $old_status ) {
+			$this->purge_all();
+		}
 	}
 
 	/**
@@ -161,6 +186,12 @@ final class PageCacheManager {
 			return;
 		}
 
+		// Never buffer or optimize Elementor editor / preview iframes.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only page-builder preview bypass check.
+		if ( isset( $_GET['elementor-preview'] ) || ( isset( $_GET['action'] ) && 'elementor' === sanitize_key( wp_unslash( $_GET['action'] ) ) ) ) {
+			return;
+		}
+
 		if ( $this->is_dynamic_woocommerce_page() ) {
 			return;
 		}
@@ -190,13 +221,44 @@ final class PageCacheManager {
 			return;
 		}
 
+		// Bypass cache serving when ?nospeedex=1 or SPEEDEX_DISABLE is set.
+		$pipeline = new HtmlPipeline( $this->settings );
+		if ( ! $pipeline->is_bypassed() ) {
+			$ttl_seconds = max( 60, (int) $this->settings->get( 'cache_lifespan', 10 ) * 3600 );
+			if ( is_file( $target ) && is_readable( $target ) ) {
+				$mtime = filemtime( $target );
+				if ( false !== $mtime && ( time() - $mtime ) < $ttl_seconds ) {
+					if ( ! headers_sent() ) {
+						header( 'Content-Type: text/html; charset=UTF-8' );
+						header( 'X-Speedex-Cache: HIT' );
+					}
+					$accept = isset( $_SERVER['HTTP_ACCEPT_ENCODING'] ) ? (string) sanitize_text_field( wp_unslash( $_SERVER['HTTP_ACCEPT_ENCODING'] ) ) : '';
+					if ( false !== stripos( $accept, 'gzip' ) && is_file( $target . '.gz' ) && is_readable( $target . '.gz' ) ) {
+						if ( ! headers_sent() ) {
+							header( 'Content-Encoding: gzip' );
+							header( 'Vary: Accept-Encoding' );
+						}
+						readfile( $target . '.gz' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile -- Streams pre-compressed local static cache file.
+						exit;
+					}
+					readfile( $target ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile -- Streams local static HTML cache file.
+					exit;
+				}
+			}
+		}
+
+		if ( ! headers_sent() ) {
+			header( 'X-Speedex-Cache: MISS' );
+		}
+
 		ob_start(
-			function ( $buffer ) use ( $target ) {
+			function ( $buffer ) use ( $target, $pipeline ) {
 				$status = function_exists( 'http_response_code' ) ? (int) http_response_code() : 200;
 				if ( 0 === $status ) {
 					$status = 200;
 				}
 				if ( $this->can_cache_response( $buffer, $status ) ) {
+					$buffer = $pipeline->process( $buffer );
 					$this->store->save( $target, $buffer, (bool) $this->settings->get( 'compression', true ) );
 				}
 
@@ -245,20 +307,67 @@ final class PageCacheManager {
 			return false;
 		}
 
-		return $this->purge->purge_all( SPEEDEX_CACHE_DIR );
+		$result = $this->purge->purge_all( SPEEDEX_CACHE_DIR );
+
+		if ( $this->settings->get( 'page_cache', false ) && $this->settings->get( 'cache_preload', false ) ) {
+			$this->preload->queue_all();
+			$this->schedule_preload_soon();
+		}
+
+		return $result;
 	}
 
 	/**
-	 * Execute a scheduled preload batch when enabled.
+	 * Queue all public URLs and immediately warm a first batch for manual Preload clicks.
+	 *
+	 * @param int $immediate_batch Number of URLs to warm synchronously.
+	 * @return array<string, int> Summary with 'attempted', 'succeeded', and 'remaining'.
+	 */
+	public function start_manual_preload( $immediate_batch = 5 ) {
+		$this->preload->queue_all();
+		$summary = $this->preload->run_next_batch( $immediate_batch );
+		if ( $summary['remaining'] > 0 ) {
+			$this->schedule_preload_soon();
+		}
+
+		return $summary;
+	}
+
+	/**
+	 * Schedule a background preload cron event if none is already pending.
+	 *
+	 * @return void
+	 */
+	private function schedule_preload_soon() {
+		if ( function_exists( 'wp_next_scheduled' ) && function_exists( 'wp_schedule_single_event' ) ) {
+			if ( ! wp_next_scheduled( 'speedex_preload_cron' ) ) {
+				wp_schedule_single_event( time() + 15, 'speedex_preload_cron' );
+			}
+		}
+	}
+
+	/**
+	 * Execute the next queued preload batch and re-schedule while URLs remain.
 	 *
 	 * @return void
 	 */
 	public function run_preload_cron() {
-		if ( ! $this->settings->get( 'page_cache', false ) || ! $this->settings->get( 'cache_preload', false ) ) {
+		if ( ! $this->settings->get( 'page_cache', false ) ) {
 			return;
 		}
 
-		$this->preload->run_batch();
+		if ( 0 === $this->preload->queue_count() ) {
+			if ( $this->settings->get( 'cache_preload', false ) ) {
+				$this->preload->queue_all();
+			} else {
+				return;
+			}
+		}
+
+		$summary = $this->preload->run_next_batch();
+		if ( $summary['remaining'] > 0 ) {
+			$this->schedule_preload_soon();
+		}
 	}
 
 	/**
