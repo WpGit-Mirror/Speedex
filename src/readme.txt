@@ -4,7 +4,7 @@ Tags: cache, performance, pagespeed, optimization, core-web-vitals
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 0.6.4
+Stable tag: 0.7.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -42,6 +42,15 @@ Speedex detects your server automatically and is designed for LiteSpeed, Apache,
 No. Speedex does not include telemetry, tracking, or hidden external requests.
 
 == Changelog ==
+
+= 0.7.3 =
+* Final pre-release verification across all phases: re-ran i18n compilation, structural/security validation, full PCP/WPCS audit (0 errors, 0 warnings), and local archive verification.
+
+= 0.7.2 =
+* Completed publication-ready end-user documentation (installation, LiteSpeed/Apache/Nginx guides, all 8 tabs and sub-tabs, actions, WP-CLI commands, and full troubleshooting/recovery guide) and updated Persian `README.md`.
+
+= 0.7.1 =
+* Completed full Plugin Check (PCP) and WPCS audit across all 47 PHP, 3 JS, and 1 CSS files (0 errors, 0 warnings); removed remaining `parse_url()` fallback in `Optimize\FontsAndHints` in favor of `wp_parse_url()`.
 
 = 0.6.4 =
 * Phase 6 final verification: re-ran all structural, security, i18n (161 Persian strings), and archive checks for Admin UI, AdminBar, Presets, and JSON transfer.

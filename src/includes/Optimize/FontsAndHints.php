@@ -161,7 +161,7 @@ final class FontsAndHints {
 			return '';
 		}
 
-		$parts = function_exists( 'wp_parse_url' ) ? wp_parse_url( $url ) : parse_url( $url );
+		$parts = wp_parse_url( $url );
 		if ( empty( $parts['scheme'] ) || empty( $parts['host'] ) ) {
 			return '';
 		}
