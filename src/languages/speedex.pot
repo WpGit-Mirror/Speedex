@@ -2,7 +2,7 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Speedex 0.5.5\n"
+"Project-Id-Version: Speedex 0.6.4\n"
 "Report-Msgid-Bugs-To: https://github.com/WpGit-Mirror/Speedex/issues\n"
 "POT-Creation-Date: 2026-12-28 20:00+0000\n"
 "MIME-Version: 1.0\n"
@@ -77,4 +77,592 @@ msgstr ""
 #: includes/Cli/SpeedexCommand.php
 #, php-format
 msgid "Preloaded %1$d of %2$d URLs."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Purge Cache"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Settings"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Overview"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Cache"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Assets"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Media"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Priority"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Database"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Tweaks"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Tools"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Optimized"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Partially optimized"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Needs setup"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Saving..."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Settings saved."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Could not save settings."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "You do not have permission to perform this action."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Click the button below to clear all cached pages."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Purge All Cache"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Speedex Status"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Score"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Save Settings"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Speedex Sections"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Web Server"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "PHP Version"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Object Cache"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Enable Page Cache"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Serve cached HTML pages for faster TTFB."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Web Server Mode"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Auto-detect"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "PHP Drop-in"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Browser Cache"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Add long-lived cache headers for static assets."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Gzip / Brotli Compression"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Compress HTML, CSS, and JS responses."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Separate Mobile Cache"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Store separate cache files for mobile visitors."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Cache Preload"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Warm public pages in bounded batches."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Cache Lifespan (hours)"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Minify HTML"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Strip redundant whitespace while preserving code and pre blocks."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Minify CSS"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Compress CSS files safely."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Combine CSS"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Reduce CSS HTTP requests."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Remove Unused CSS (RUCSS)"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Prune or defer unused CSS rules."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Unused CSS Behavior"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Delay"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Async"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Remove"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Minify JavaScript"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Conservatively compress JS without breaking syntax."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Combine JavaScript"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Merge eligible JS scripts safely."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Defer JavaScript"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Prevent render-blocking scripts."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Delay JavaScript Until Interaction"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Improve INP and Total Blocking Time."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Lazy Load"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Modern Images & CDN"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "WebP / AVIF Converter"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Lazy Load Images"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Defer offscreen images using IntersectionObserver."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Lazy Load Iframes"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Defer offscreen embeds and maps."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Lazy Load CSS Backgrounds"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Defer inline background-image URLs."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "YouTube Facade"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Replace heavy YouTube iframes with a click-to-play preview."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Exclude First N Images"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Serve WebP / AVIF Siblings"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Automatically serve smaller sibling files when accepted by the browser."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Enable CDN Rewriting"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Rewrite static asset URLs to your pull-zone CDN domain."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "CDN URL"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Auto-Convert on Upload"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Convert new JPG/JPEG/PNG uploads while keeping originals intact."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Target Format"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Conversion Quality"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Skip Larger Outputs"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Automatically discard converted files larger than the original."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Performance Hints (LCP)"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Discover and preload above-the-fold LCP images."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "WooCommerce Gallery LCP Boost"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Set fetchpriority=\"high\" on the first product gallery image."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Add Missing Dimensions (CLS)"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Inject width and height on local images lacking explicit dimensions."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Font Display Swap"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Add font-display: swap to @font-face declarations."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Disable Google Fonts"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Remove external Google Fonts links."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Cleanup"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "InnoDB Converter"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Orphan Tables"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Backup & Restore"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Clean Post Revisions"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Remove old post revisions."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Keep Latest Revisions"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Clean Auto-Drafts"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Remove unused auto-draft posts."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Clean Trashed Posts"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Permanently delete trashed posts."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Clean Spam Comments"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Remove spam comments."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Clean Trashed Comments"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Remove trashed comments."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Clean Expired Transients"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Remove expired transient options."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Optimize Tables"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Run OPTIMIZE TABLE during scheduled cleanup."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Converting MyISAM tables to InnoDB can improve concurrency on busy sites. Always download a SQL backup first."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Enable InnoDB Conversion Tool"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Opt-in tool to convert MyISAM tables after backup confirmation."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "I have taken a backup and I am sure I want to perform this action."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Convert Selected Tables to InnoDB"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "WordPress core tables and all installed plugins (active and inactive) are always protected. Always download a SQL backup before dropping tables."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Enable Orphan Table Scanner"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Scan tables left behind by deleted plugins."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Delete Selected Orphan Tables"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Download a phpMyAdmin-compatible .sql backup directly to your computer before making database changes."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Download SQL Backup"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Disable Emojis"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Remove WordPress core emoji scripts and styles."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Disable Embeds"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Remove wp-embed and oEmbed discovery tags."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Disable XML-RPC"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Block XML-RPC requests for better security and lower load."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Disable Dashicons for Guests"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Unload Dashicons on the front-end for logged-out visitors."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Remove jQuery Migrate"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Remove jquery-migrate on the front-end only."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Hide WordPress Version"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Remove the generator meta tag."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Disable Self-Pingbacks"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Stop internal pingbacks to your own site."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Disable WooCommerce Cart Fragments"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Unload wc-cart-fragments outside cart/checkout pages."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Nginx Configuration"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Copy these rules into your Nginx server block if you run Nginx."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "One-Click Presets"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Apply a recommended optimization profile with one click."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Safe Preset"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Balanced Preset"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Aggressive Preset"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Export Settings (JSON)"
 msgstr ""

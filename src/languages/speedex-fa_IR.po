@@ -3,7 +3,7 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Speedex 0.5.5\n"
+"Project-Id-Version: Speedex 0.6.4\n"
 "Report-Msgid-Bugs-To: https://github.com/WpGit-Mirror/Speedex/issues\n"
 "POT-Creation-Date: 2026-12-28 20:00+0000\n"
 "PO-Revision-Date: 2026-12-28 20:00+0000\n"
@@ -81,3 +81,591 @@ msgstr "پوشه کش صفحات اسپیدکس از قبل خالی بود."
 #, php-format
 msgid "Preloaded %1$d of %2$d URLs."
 msgstr "%1$d از %2$d نشانی پیش‌بارگذاری شد."
+
+#: includes/Admin/AdminPage.php
+msgid "Purge Cache"
+msgstr "پاک‌سازی کش"
+
+#: includes/Admin/AdminPage.php
+msgid "Settings"
+msgstr "تنظیمات"
+
+#: includes/Admin/AdminPage.php
+msgid "Overview"
+msgstr "نمای کلی"
+
+#: includes/Admin/AdminPage.php
+msgid "Cache"
+msgstr "کش"
+
+#: includes/Admin/AdminPage.php
+msgid "Assets"
+msgstr "دارایی‌ها"
+
+#: includes/Admin/AdminPage.php
+msgid "Media"
+msgstr "رسانه"
+
+#: includes/Admin/AdminPage.php
+msgid "Priority"
+msgstr "اولویت بارگذاری"
+
+#: includes/Admin/AdminPage.php
+msgid "Database"
+msgstr "پایگاه داده"
+
+#: includes/Admin/AdminPage.php
+msgid "Tweaks"
+msgstr "بهینه‌سازی‌های هسته"
+
+#: includes/Admin/AdminPage.php
+msgid "Tools"
+msgstr "ابزارها"
+
+#: includes/Admin/AdminPage.php
+msgid "Optimized"
+msgstr "بهینه شده"
+
+#: includes/Admin/AdminPage.php
+msgid "Partially optimized"
+msgstr "تا حدی بهینه شده"
+
+#: includes/Admin/AdminPage.php
+msgid "Needs setup"
+msgstr "نیاز به پیکربندی"
+
+#: includes/Admin/AdminPage.php
+msgid "Saving..."
+msgstr "در حال ذخیره..."
+
+#: includes/Admin/AdminPage.php
+msgid "Settings saved."
+msgstr "تنظیمات ذخیره شد."
+
+#: includes/Admin/AdminPage.php
+msgid "Could not save settings."
+msgstr "ذخیره تنظیمات انجام نشد."
+
+#: includes/Admin/AdminPage.php
+msgid "You do not have permission to perform this action."
+msgstr "شما مجوز انجام این عملیات را ندارید."
+
+#: includes/Admin/AdminPage.php
+msgid "Click the button below to clear all cached pages."
+msgstr "برای پاک‌سازی تمام صفحات کش‌شده روی دکمه زیر کلیک کنید."
+
+#: includes/Admin/AdminPage.php
+msgid "Purge All Cache"
+msgstr "پاک‌سازی کل کش"
+
+#: includes/Admin/AdminPage.php
+msgid "Speedex Status"
+msgstr "وضعیت اسپیدکس"
+
+#: includes/Admin/AdminPage.php
+msgid "Score"
+msgstr "امتیاز"
+
+#: includes/Admin/AdminPage.php
+msgid "Save Settings"
+msgstr "ذخیره تنظیمات"
+
+#: includes/Admin/AdminPage.php
+msgid "Speedex Sections"
+msgstr "بخش‌های اسپیدکس"
+
+#: includes/Admin/AdminPage.php
+msgid "Web Server"
+msgstr "وب‌سرور"
+
+#: includes/Admin/AdminPage.php
+msgid "PHP Version"
+msgstr "نسخه PHP"
+
+#: includes/Admin/AdminPage.php
+msgid "Object Cache"
+msgstr "کش شیء (Object Cache)"
+
+#: includes/Admin/AdminPage.php
+msgid "Enable Page Cache"
+msgstr "فعال‌سازی کش صفحه"
+
+#: includes/Admin/AdminPage.php
+msgid "Serve cached HTML pages for faster TTFB."
+msgstr "ارائه صفحات HTML کش‌شده برای کاهش چشمگیر TTFB."
+
+#: includes/Admin/AdminPage.php
+msgid "Web Server Mode"
+msgstr "حالت وب‌سرور"
+
+#: includes/Admin/AdminPage.php
+msgid "Auto-detect"
+msgstr "تشخیص خودکار"
+
+#: includes/Admin/AdminPage.php
+msgid "PHP Drop-in"
+msgstr "فایل drop-in پی‌اچ‌پی"
+
+#: includes/Admin/AdminPage.php
+msgid "Browser Cache"
+msgstr "کش مرورگر"
+
+#: includes/Admin/AdminPage.php
+msgid "Add long-lived cache headers for static assets."
+msgstr "افزودن هدرهای کش طولانی‌مدت برای فایل‌های استاتیک."
+
+#: includes/Admin/AdminPage.php
+msgid "Gzip / Brotli Compression"
+msgstr "فشرده‌سازی Gzip / Brotli"
+
+#: includes/Admin/AdminPage.php
+msgid "Compress HTML, CSS, and JS responses."
+msgstr "فشرده‌سازی خروجی HTML، CSS و JS."
+
+#: includes/Admin/AdminPage.php
+msgid "Separate Mobile Cache"
+msgstr "کش مجزای موبایل"
+
+#: includes/Admin/AdminPage.php
+msgid "Store separate cache files for mobile visitors."
+msgstr "ذخیره فایل‌های کش جداگانه برای کاربران موبایل."
+
+#: includes/Admin/AdminPage.php
+msgid "Cache Preload"
+msgstr "پیش‌بارگذاری کش"
+
+#: includes/Admin/AdminPage.php
+msgid "Warm public pages in bounded batches."
+msgstr "پیش‌بارگذاری صفحات عمومی در دسته‌های محدود و ایمن."
+
+#: includes/Admin/AdminPage.php
+msgid "Cache Lifespan (hours)"
+msgstr "مدت نگهداری کش (ساعت)"
+
+#: includes/Admin/AdminPage.php
+msgid "Minify HTML"
+msgstr "فشرده‌سازی HTML"
+
+#: includes/Admin/AdminPage.php
+msgid "Strip redundant whitespace while preserving code and pre blocks."
+msgstr "حذف فضاهای اضافه با حفظ کامل بلوک‌های code و pre."
+
+#: includes/Admin/AdminPage.php
+msgid "Minify CSS"
+msgstr "فشرده‌سازی CSS"
+
+#: includes/Admin/AdminPage.php
+msgid "Compress CSS files safely."
+msgstr "فشرده‌سازی ایمن فایل‌های CSS."
+
+#: includes/Admin/AdminPage.php
+msgid "Combine CSS"
+msgstr "ترکیب CSS"
+
+#: includes/Admin/AdminPage.php
+msgid "Reduce CSS HTTP requests."
+msgstr "کاهش تعداد درخواست‌های HTTP فایل‌های CSS."
+
+#: includes/Admin/AdminPage.php
+msgid "Remove Unused CSS (RUCSS)"
+msgstr "حذف CSS استفاده‌نشده (RUCSS)"
+
+#: includes/Admin/AdminPage.php
+msgid "Prune or defer unused CSS rules."
+msgstr "هرس یا تعویق قوانین استفاده‌نشده CSS."
+
+#: includes/Admin/AdminPage.php
+msgid "Unused CSS Behavior"
+msgstr "رفتار با CSS استفاده‌نشده"
+
+#: includes/Admin/AdminPage.php
+msgid "Delay"
+msgstr "تعویق"
+
+#: includes/Admin/AdminPage.php
+msgid "Async"
+msgstr "غیرهمزمان (Async)"
+
+#: includes/Admin/AdminPage.php
+msgid "Remove"
+msgstr "حذف"
+
+#: includes/Admin/AdminPage.php
+msgid "Minify JavaScript"
+msgstr "فشرده‌سازی جاوااسکریپت"
+
+#: includes/Admin/AdminPage.php
+msgid "Conservatively compress JS without breaking syntax."
+msgstr "فشرده‌سازی ایمن JS بدون شکستن سینتکس."
+
+#: includes/Admin/AdminPage.php
+msgid "Combine JavaScript"
+msgstr "ترکیب جاوااسکریپت"
+
+#: includes/Admin/AdminPage.php
+msgid "Merge eligible JS scripts safely."
+msgstr "ادغام ایمن اسکریپت‌های مجاز جاوااسکریپت."
+
+#: includes/Admin/AdminPage.php
+msgid "Defer JavaScript"
+msgstr "تعویق اجرا (Defer) جاوااسکریپت"
+
+#: includes/Admin/AdminPage.php
+msgid "Prevent render-blocking scripts."
+msgstr "جلوگیری از مسدودشدن رندر صفحه توسط اسکریپت‌ها."
+
+#: includes/Admin/AdminPage.php
+msgid "Delay JavaScript Until Interaction"
+msgstr "تعویق جاوااسکریپت تا اولین تعامل کاربر"
+
+#: includes/Admin/AdminPage.php
+msgid "Improve INP and Total Blocking Time."
+msgstr "بهبود شاخص‌های INP و Total Blocking Time."
+
+#: includes/Admin/AdminPage.php
+msgid "Lazy Load"
+msgstr "بارگذاری تنبل"
+
+#: includes/Admin/AdminPage.php
+msgid "Modern Images & CDN"
+msgstr "تصاویر مدرن و CDN"
+
+#: includes/Admin/AdminPage.php
+msgid "WebP / AVIF Converter"
+msgstr "تبدیل‌گر WebP / AVIF"
+
+#: includes/Admin/AdminPage.php
+msgid "Lazy Load Images"
+msgstr "بارگذاری تنبل تصاویر"
+
+#: includes/Admin/AdminPage.php
+msgid "Defer offscreen images using IntersectionObserver."
+msgstr "تعویق تصاویر خارج از دید با IntersectionObserver."
+
+#: includes/Admin/AdminPage.php
+msgid "Lazy Load Iframes"
+msgstr "بارگذاری تنبل Iframeها"
+
+#: includes/Admin/AdminPage.php
+msgid "Defer offscreen embeds and maps."
+msgstr "تعویق فریم‌های توکار و نقشه‌های خارج از دید."
+
+#: includes/Admin/AdminPage.php
+msgid "Lazy Load CSS Backgrounds"
+msgstr "بارگذاری تنبل پس‌زمینه‌های CSS"
+
+#: includes/Admin/AdminPage.php
+msgid "Defer inline background-image URLs."
+msgstr "تعویق بارگذاری تصاویر پس‌زمینه خطی."
+
+#: includes/Admin/AdminPage.php
+msgid "YouTube Facade"
+msgstr "نمای سبک یوتیوب"
+
+#: includes/Admin/AdminPage.php
+msgid "Replace heavy YouTube iframes with a click-to-play preview."
+msgstr "جایگزینی iframeهای سنگین یوتیوب با پیش‌نمایش کلیک‌پذیر."
+
+#: includes/Admin/AdminPage.php
+msgid "Exclude First N Images"
+msgstr "استثنای N تصویر اول"
+
+#: includes/Admin/AdminPage.php
+msgid "Serve WebP / AVIF Siblings"
+msgstr "سرو نسخه‌های WebP / AVIF"
+
+#: includes/Admin/AdminPage.php
+msgid "Automatically serve smaller sibling files when accepted by the browser."
+msgstr "ارائه خودکار نسخه فشرده‌تر تصویر هنگام پشتیبانی مرورگر."
+
+#: includes/Admin/AdminPage.php
+msgid "Enable CDN Rewriting"
+msgstr "فعال‌سازی بازنویسی CDN"
+
+#: includes/Admin/AdminPage.php
+msgid "Rewrite static asset URLs to your pull-zone CDN domain."
+msgstr "تغییر آدرس فایل‌های استاتیک به دامنه Pull-Zone CDN شما."
+
+#: includes/Admin/AdminPage.php
+msgid "CDN URL"
+msgstr "نشانی CDN"
+
+#: includes/Admin/AdminPage.php
+msgid "Auto-Convert on Upload"
+msgstr "تبدیل خودکار هنگام آپلود"
+
+#: includes/Admin/AdminPage.php
+msgid "Convert new JPG/JPEG/PNG uploads while keeping originals intact."
+msgstr "تبدیل تصاویر جدید JPG/JPEG/PNG با حفظ کامل فایل اصلی."
+
+#: includes/Admin/AdminPage.php
+msgid "Target Format"
+msgstr "فرمت مقصد"
+
+#: includes/Admin/AdminPage.php
+msgid "Conversion Quality"
+msgstr "کیفیت تبدیل"
+
+#: includes/Admin/AdminPage.php
+msgid "Skip Larger Outputs"
+msgstr "ردکردن خروجی‌های بزرگ‌تر"
+
+#: includes/Admin/AdminPage.php
+msgid "Automatically discard converted files larger than the original."
+msgstr "حذف خودکار فایل تبدیل‌شده در صورتی که از فایل اصلی بزرگ‌تر شود."
+
+#: includes/Admin/AdminPage.php
+msgid "Performance Hints (LCP)"
+msgstr "راهنمای اولویت بارگذاری (LCP)"
+
+#: includes/Admin/AdminPage.php
+msgid "Discover and preload above-the-fold LCP images."
+msgstr "کشف و پیش‌بارگذاری خودکار تصویر اصلی بالای صفحه."
+
+#: includes/Admin/AdminPage.php
+msgid "WooCommerce Gallery LCP Boost"
+msgstr "شتاب‌دهی LCP گالری ووکامرس"
+
+#: includes/Admin/AdminPage.php
+msgid "Set fetchpriority=\"high\" on the first product gallery image."
+msgstr "تنظیم اولویت بالا روی اولین تصویر گالری محصول."
+
+#: includes/Admin/AdminPage.php
+msgid "Add Missing Dimensions (CLS)"
+msgstr "افزودن ابعاد مفقود (CLS)"
+
+#: includes/Admin/AdminPage.php
+msgid "Inject width and height on local images lacking explicit dimensions."
+msgstr "تزریق خودکار عرض و ارتفاع روی تصاویر محلی فاقد ابعاد."
+
+#: includes/Admin/AdminPage.php
+msgid "Font Display Swap"
+msgstr "تنظیم font-display: swap"
+
+#: includes/Admin/AdminPage.php
+msgid "Add font-display: swap to @font-face declarations."
+msgstr "افزودن خودکار font-display: swap به تعاریف فونت."
+
+#: includes/Admin/AdminPage.php
+msgid "Disable Google Fonts"
+msgstr "غیرفعال‌سازی گوگل فونت"
+
+#: includes/Admin/AdminPage.php
+msgid "Remove external Google Fonts links."
+msgstr "حذف لینک‌های خارجی فونت گوگل."
+
+#: includes/Admin/AdminPage.php
+msgid "Cleanup"
+msgstr "پاک‌سازی"
+
+#: includes/Admin/AdminPage.php
+msgid "InnoDB Converter"
+msgstr "تبدیل به InnoDB"
+
+#: includes/Admin/AdminPage.php
+msgid "Orphan Tables"
+msgstr "جداول افزونه‌های حذف‌شده"
+
+#: includes/Admin/AdminPage.php
+msgid "Backup & Restore"
+msgstr "پشتیبان‌گیری و بازگردانی"
+
+#: includes/Admin/AdminPage.php
+msgid "Clean Post Revisions"
+msgstr "پاک‌سازی بازنگری نوشته‌ها"
+
+#: includes/Admin/AdminPage.php
+msgid "Remove old post revisions."
+msgstr "حذف بازنگری‌های قدیمی نوشته‌ها."
+
+#: includes/Admin/AdminPage.php
+msgid "Keep Latest Revisions"
+msgstr "نگهداری آخرین بازنگری‌ها"
+
+#: includes/Admin/AdminPage.php
+msgid "Clean Auto-Drafts"
+msgstr "پاک‌سازی پیش‌نویس‌های خودکار"
+
+#: includes/Admin/AdminPage.php
+msgid "Remove unused auto-draft posts."
+msgstr "حذف پیش‌نویس‌های خودکار استفاده‌نشده."
+
+#: includes/Admin/AdminPage.php
+msgid "Clean Trashed Posts"
+msgstr "پاک‌سازی زباله‌دان نوشته‌ها"
+
+#: includes/Admin/AdminPage.php
+msgid "Permanently delete trashed posts."
+msgstr "حذف دائمی نوشته‌های داخل زباله‌دان."
+
+#: includes/Admin/AdminPage.php
+msgid "Clean Spam Comments"
+msgstr "پاک‌سازی دیدگاه‌های هرزنامه"
+
+#: includes/Admin/AdminPage.php
+msgid "Remove spam comments."
+msgstr "حذف دیدگاه‌های هرزنامه."
+
+#: includes/Admin/AdminPage.php
+msgid "Clean Trashed Comments"
+msgstr "پاک‌سازی دیدگاه‌های زباله‌دان"
+
+#: includes/Admin/AdminPage.php
+msgid "Remove trashed comments."
+msgstr "حذف دیدگاه‌های داخل زباله‌دان."
+
+#: includes/Admin/AdminPage.php
+msgid "Clean Expired Transients"
+msgstr "پاک‌سازی ترنزینت‌های منقضی"
+
+#: includes/Admin/AdminPage.php
+msgid "Remove expired transient options."
+msgstr "حذف گزینه‌های ترنزینت منقضی‌شده."
+
+#: includes/Admin/AdminPage.php
+msgid "Optimize Tables"
+msgstr "بهینه‌سازی جداول"
+
+#: includes/Admin/AdminPage.php
+msgid "Run OPTIMIZE TABLE during scheduled cleanup."
+msgstr "اجرای OPTIMIZE TABLE در پاک‌سازی زمان‌بندی‌شده."
+
+#: includes/Admin/AdminPage.php
+msgid "Converting MyISAM tables to InnoDB can improve concurrency on busy sites. Always download a SQL backup first."
+msgstr "تبدیل جداول MyISAM به InnoDB عملکرد سایت‌های پرترافیک را بهبود می‌دهد. همیشه قبل از اجرا نسخه پشتیبان SQL بگیرید."
+
+#: includes/Admin/AdminPage.php
+msgid "Enable InnoDB Conversion Tool"
+msgstr "فعال‌سازی ابزار تبدیل InnoDB"
+
+#: includes/Admin/AdminPage.php
+msgid "Opt-in tool to convert MyISAM tables after backup confirmation."
+msgstr "ابزار اختیاری تبدیل جداول MyISAM پس از تایید پشتیبان‌گیری."
+
+#: includes/Admin/AdminPage.php
+msgid "I have taken a backup and I am sure I want to perform this action."
+msgstr "پشتیبان (بکاپ) گرفته‌ام و از انجام این فرایند مطمئن هستم."
+
+#: includes/Admin/AdminPage.php
+msgid "Convert Selected Tables to InnoDB"
+msgstr "تبدیل جداول انتخاب‌شده به InnoDB"
+
+#: includes/Admin/AdminPage.php
+msgid "WordPress core tables and all installed plugins (active and inactive) are always protected. Always download a SQL backup before dropping tables."
+msgstr "جداول هسته وردپرس و همه افزونه‌های نصب‌شده (فعال و غیرفعال) همیشه محافظت می‌شوند. پیش از حذف جدول حتماً نسخه پشتیبان SQL دانلود کنید."
+
+#: includes/Admin/AdminPage.php
+msgid "Enable Orphan Table Scanner"
+msgstr "فعال‌سازی اسکنر جداول افزونه‌های حذف‌شده"
+
+#: includes/Admin/AdminPage.php
+msgid "Scan tables left behind by deleted plugins."
+msgstr "اسکن جداول باقی‌مانده از افزونه‌های حذف‌شده."
+
+#: includes/Admin/AdminPage.php
+msgid "Delete Selected Orphan Tables"
+msgstr "حذف جداول انتخاب‌شده"
+
+#: includes/Admin/AdminPage.php
+msgid "Download a phpMyAdmin-compatible .sql backup directly to your computer before making database changes."
+msgstr "پیش از تغییر در پایگاه داده، یک نسخه پشتیبان .sql سازگار با phpMyAdmin مستقیماً دانلود کنید."
+
+#: includes/Admin/AdminPage.php
+msgid "Download SQL Backup"
+msgstr "دانلود نسخه پشتیبان SQL"
+
+#: includes/Admin/AdminPage.php
+msgid "Disable Emojis"
+msgstr "غیرفعال‌سازی ایموجی‌ها"
+
+#: includes/Admin/AdminPage.php
+msgid "Remove WordPress core emoji scripts and styles."
+msgstr "حذف اسکریپت‌ها و استایل‌های ایموجی هسته وردپرس."
+
+#: includes/Admin/AdminPage.php
+msgid "Disable Embeds"
+msgstr "غیرفعال‌سازی Embeds"
+
+#: includes/Admin/AdminPage.php
+msgid "Remove wp-embed and oEmbed discovery tags."
+msgstr "حذف اسکریپت wp-embed و تگ‌های oEmbed."
+
+#: includes/Admin/AdminPage.php
+msgid "Disable XML-RPC"
+msgstr "غیرفعال‌سازی XML-RPC"
+
+#: includes/Admin/AdminPage.php
+msgid "Block XML-RPC requests for better security and lower load."
+msgstr "مسدودسازی درخواست‌های XML-RPC برای امنیت بیشتر و کاهش بار سرور."
+
+#: includes/Admin/AdminPage.php
+msgid "Disable Dashicons for Guests"
+msgstr "غیرفعال‌سازی Dashicons برای مهمان‌ها"
+
+#: includes/Admin/AdminPage.php
+msgid "Unload Dashicons on the front-end for logged-out visitors."
+msgstr "حذف بارگذاری Dashicons در فرانت‌اند برای کاربران واردنشده."
+
+#: includes/Admin/AdminPage.php
+msgid "Remove jQuery Migrate"
+msgstr "حذف jQuery Migrate"
+
+#: includes/Admin/AdminPage.php
+msgid "Remove jquery-migrate on the front-end only."
+msgstr "حذف jquery-migrate فقط در فرانت‌اند سایت."
+
+#: includes/Admin/AdminPage.php
+msgid "Hide WordPress Version"
+msgstr "مخفی‌سازی نسخه وردپرس"
+
+#: includes/Admin/AdminPage.php
+msgid "Remove the generator meta tag."
+msgstr "حذف متاتگ generator وردپرس."
+
+#: includes/Admin/AdminPage.php
+msgid "Disable Self-Pingbacks"
+msgstr "غیرفعال‌سازی Self-Pingbacks"
+
+#: includes/Admin/AdminPage.php
+msgid "Stop internal pingbacks to your own site."
+msgstr "توقف پینگ‌بک‌های داخلی به سایت خودتان."
+
+#: includes/Admin/AdminPage.php
+msgid "Disable WooCommerce Cart Fragments"
+msgstr "غیرفعال‌سازی Cart Fragments ووکامرس"
+
+#: includes/Admin/AdminPage.php
+msgid "Unload wc-cart-fragments outside cart/checkout pages."
+msgstr "حذف wc-cart-fragments در صفحات غیر از سبد خرید و تسویه‌حساب."
+
+#: includes/Admin/AdminPage.php
+msgid "Nginx Configuration"
+msgstr "پیکربندی Nginx"
+
+#: includes/Admin/AdminPage.php
+msgid "Copy these rules into your Nginx server block if you run Nginx."
+msgstr "اگر از وب‌سرور Nginx استفاده می‌کنید، این قواعد را در بلوک server خود کپی کنید."
+
+#: includes/Admin/AdminPage.php
+msgid "One-Click Presets"
+msgstr "پروفایل‌های آماده یک‌کلیک"
+
+#: includes/Admin/AdminPage.php
+msgid "Apply a recommended optimization profile with one click."
+msgstr "یک پروفایل بهینه‌سازی پیشنهادی را با یک کلیک اعمال کنید."
+
+#: includes/Admin/AdminPage.php
+msgid "Safe Preset"
+msgstr "پروفایل امن"
+
+#: includes/Admin/AdminPage.php
+msgid "Balanced Preset"
+msgstr "پروفایل متعادل"
+
+#: includes/Admin/AdminPage.php
+msgid "Aggressive Preset"
+msgstr "پروفایل حداکثر سرعت"
+
+#: includes/Admin/AdminPage.php
+msgid "Export Settings (JSON)"
+msgstr "خروجی تنظیمات (JSON)"

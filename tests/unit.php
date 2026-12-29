@@ -94,6 +94,9 @@ require_once dirname( __DIR__ ) . '/src/includes/Tools/OrphanTablesScanner.php';
 require_once dirname( __DIR__ ) . '/src/includes/Tools/DatabaseBackup.php';
 require_once dirname( __DIR__ ) . '/src/includes/Tools/Tweaks.php';
 require_once dirname( __DIR__ ) . '/src/includes/Tools/ObjectCacheStatus.php';
+require_once dirname( __DIR__ ) . '/src/includes/Admin/AdminPage.php';
+require_once dirname( __DIR__ ) . '/src/includes/Admin/AdminBar.php';
+require_once dirname( __DIR__ ) . '/src/includes/Admin/PresetsAndTransfer.php';
 
 $passed = 0;
 $failed = 0;
@@ -633,6 +636,52 @@ $oc_none = $oc_status->get_report(
 	)
 );
 speedex_assert( 'none' === $oc_none['recommended'] && empty( $oc_none['available_backends'] ), 'reports none when no object cache extension exists' );
+
+// --- Admin AdminPage tests ---
+$admin_page = new \Speedex\Admin\AdminPage( new \Speedex\Settings() );
+$tabs = $admin_page->get_tabs();
+speedex_assert( 8 === count( $tabs ) && array_key_exists( 'database', $tabs ) && array_key_exists( 'media', $tabs ), 'AdminPage defines 8 horizontal main tabs' );
+speedex_assert( 0 === $admin_page->calculate_score( array() ), 'score is 0 when all optimizations disabled' );
+speedex_assert(
+	100 === $admin_page->calculate_score(
+		array(
+			'page_cache'             => true,
+			'browser_cache'          => true,
+			'compression'            => true,
+			'minify_css'             => true,
+			'minify_js'              => true,
+			'defer_js'               => true,
+			'delay_js'               => true,
+			'lazy_load_images'       => true,
+			'add_missing_dimensions' => true,
+			'font_display_swap'      => true,
+			'product_gallery_lcp'    => true,
+		)
+	),
+	'score reaches 100 when core optimizations enabled'
+);
+speedex_assert( 'Optimized' === $admin_page->get_status_label( 80 ), 'status label Optimized at >=75' );
+speedex_assert( 'Needs setup' === $admin_page->get_status_label( 10 ), 'status label Needs setup at <40' );
+
+// --- Admin PresetsAndTransfer tests ---
+$transfer = new \Speedex\Admin\PresetsAndTransfer();
+$tr_settings = new \Speedex\Settings();
+speedex_assert( null === $transfer->apply_preset( 'nonexistent', $tr_settings ), 'rejects invalid preset key' );
+
+$safe = $transfer->apply_preset( 'safe', $tr_settings );
+speedex_assert( is_array( $safe ) && true === $safe['page_cache'] && false === $safe['delay_js'], 'safe preset enables caching without delay_js' );
+
+$aggr = $transfer->apply_preset( 'aggressive', $tr_settings );
+speedex_assert( is_array( $aggr ) && true === $aggr['delay_js'] && true === $aggr['rucss'], 'aggressive preset enables delay_js and rucss' );
+
+$json = $transfer->export_json( $tr_settings );
+speedex_assert( false !== strpos( $json, '"plugin": "speedex"' ), 'export_json includes plugin identifier' );
+
+speedex_assert( null === $transfer->import_json( '{"plugin":"other","settings":{}}', $tr_settings ), 'import_json rejects foreign plugin payload' );
+speedex_assert( null === $transfer->import_json( '{bad json', $tr_settings ), 'import_json rejects malformed JSON' );
+
+$imported = $transfer->import_json( '{"plugin":"speedex","settings":{"page_cache":true,"cache_lifespan":9999}}', $tr_settings );
+speedex_assert( is_array( $imported ) && true === $imported['page_cache'] && 720 === $imported['cache_lifespan'], 'import_json sanitizes imported values' );
 
 echo "UNIT TESTS: {$passed} passed, {$failed} failed.\n";
 exit( $failed > 0 ? 1 : 0 );

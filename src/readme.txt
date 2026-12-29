@@ -4,7 +4,7 @@ Tags: cache, performance, pagespeed, optimization, core-web-vitals
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 0.5.5
+Stable tag: 0.6.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -42,6 +42,18 @@ Speedex detects your server automatically and is designed for LiteSpeed, Apache,
 No. Speedex does not include telemetry, tracking, or hidden external requests.
 
 == Changelog ==
+
+= 0.6.4 =
+* Phase 6 final verification: re-ran all structural, security, i18n (161 Persian strings), and archive checks for Admin UI, AdminBar, Presets, and JSON transfer.
+
+= 0.6.3 =
+* Wired one-click optimization presets (`Safe`, `Balanced`, `Aggressive`) and JSON settings export inside the `Tools` tab with nonce/capability protection, accessible labels, and 100% Persian (`fa_IR`) translations.
+
+= 0.6.2 =
+* Added `Admin\PresetsAndTransfer` providing one-click `Safe`, `Balanced`, and `Aggressive` optimization presets and validated JSON settings export/import.
+
+= 0.6.1 =
+* Added clean, accessible Admin UI with sticky summary header (optimization score, status, version, Save Settings button), horizontal main tabs with zero-loss client-side switching, vertical sub-tabs for Media and Database, unified AJAX settings save across all tabs, top Admin Bar menu (`Speedex` → Purge Cache / Settings), dashboard menu with matching submenus, `.sql` backup download, and mandatory backup confirmation checkboxes.
 
 = 0.5.5 =
 * Phase 5 final verification: re-ran all structural, security, i18n, and archive checks for database cleanup, InnoDB conversion, orphan table scanner, `.sql` backup/restore, tweaks, object cache status, and WP-CLI commands.

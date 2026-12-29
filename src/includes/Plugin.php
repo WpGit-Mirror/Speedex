@@ -7,6 +7,8 @@
 
 namespace Speedex;
 
+use Speedex\Admin\AdminBar;
+use Speedex\Admin\AdminPage;
 use Speedex\Cli\SpeedexCommand;
 use Speedex\Media\ImageConverter;
 use Speedex\PageCache\Installer;
@@ -127,6 +129,12 @@ final class Plugin {
 
 		// Register WP-CLI commands only when running under WP-CLI.
 		SpeedexCommand::register();
+
+		// Register admin bar quick menu and dashboard settings panel.
+		( new AdminBar() )->register_hooks();
+		if ( is_admin() ) {
+			( new AdminPage( $this->settings() ) )->register_hooks();
+		}
 	}
 
 	/**

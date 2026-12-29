@@ -1,0 +1,305 @@
+/**
+ * Speedex admin panel styles — clean, accessible, RTL/LTR native.
+ *
+ * @package Speedex
+ */
+
+.speedex-wrap {
+	max-width: 1180px;
+	margin: 20px 20px 40px 0;
+	color: #1d2327;
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+}
+
+body.rtl .speedex-wrap {
+	margin: 20px 0 40px 20px;
+}
+
+.speedex-sticky-bar {
+	position: sticky;
+	top: 32px;
+	z-index: 40;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	padding: 14px 20px;
+	background: #ffffff;
+	border: 1px solid #dcdcde;
+	border-radius: 10px;
+	box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+	margin-bottom: 16px;
+}
+
+.speedex-brand {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.speedex-brand h1 {
+	margin: 0;
+	padding: 0;
+	font-size: 20px;
+	font-weight: 700;
+	line-height: 1.2;
+}
+
+.speedex-version {
+	display: inline-block;
+	padding: 2px 8px;
+	border-radius: 999px;
+	background: #f0f6fc;
+	color: #0a4b78;
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.speedex-summary-stats {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 14px;
+}
+
+.speedex-score-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 6px 12px;
+	border-radius: 999px;
+	background: #edfaef;
+	color: #0e5a22;
+	font-weight: 700;
+	font-size: 13px;
+}
+
+.speedex-score-badge.is-medium {
+	background: #fcf9e8;
+	color: #6b4e00;
+}
+
+.speedex-score-badge.is-low {
+	background: #fcf0f1;
+	color: #8a1f2d;
+}
+
+.speedex-status-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 5px 10px;
+	border-radius: 6px;
+	background: #f6f7f7;
+	border: 1px solid #dcdcde;
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.speedex-save-status {
+	font-size: 12px;
+	font-weight: 600;
+	color: #0e5a22;
+}
+
+.speedex-save-status.is-error {
+	color: #8a1f2d;
+}
+
+.speedex-tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	padding: 6px;
+	background: #f6f7f7;
+	border: 1px solid #dcdcde;
+	border-radius: 10px;
+	margin-bottom: 18px;
+}
+
+.speedex-tab-btn {
+	appearance: none;
+	border: 1px solid transparent;
+	background: transparent;
+	color: #2c3338;
+	padding: 9px 14px;
+	border-radius: 7px;
+	font-size: 13px;
+	font-weight: 600;
+	cursor: pointer;
+	transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.speedex-tab-btn:hover {
+	background: #ffffff;
+	color: #135e96;
+}
+
+.speedex-tab-btn:focus-visible,
+.speedex-subtab-btn:focus-visible {
+	outline: 2px solid #2271b1;
+	outline-offset: 2px;
+}
+
+.speedex-tab-btn.is-active {
+	background: #2271b1;
+	color: #ffffff;
+	border-color: #135e96;
+}
+
+.speedex-panel {
+	display: none;
+	background: #ffffff;
+	border: 1px solid #dcdcde;
+	border-radius: 10px;
+	padding: 22px;
+}
+
+.speedex-panel.is-active {
+	display: block;
+}
+
+.speedex-subtabs-layout {
+	display: grid;
+	grid-template-columns: 220px 1fr;
+	gap: 20px;
+	align-items: start;
+}
+
+.speedex-subtabs-nav {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	border-inline-end: 1px solid #e5e7eb;
+	padding-inline-end: 14px;
+}
+
+.speedex-subtab-btn {
+	appearance: none;
+	text-align: start;
+	border: 1px solid transparent;
+	background: #f6f7f7;
+	color: #2c3338;
+	padding: 10px 12px;
+	border-radius: 7px;
+	font-size: 13px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.speedex-subtab-btn.is-active {
+	background: #f0f6fc;
+	border-color: #2271b1;
+	color: #0a4b78;
+}
+
+.speedex-subpanel {
+	display: none;
+}
+
+.speedex-subpanel.is-active {
+	display: block;
+}
+
+.speedex-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+	gap: 14px;
+}
+
+.speedex-card {
+	border: 1px solid #e5e7eb;
+	border-radius: 8px;
+	padding: 14px 16px;
+	background: #fcfcfd;
+}
+
+.speedex-card h3 {
+	margin: 0 0 6px;
+	font-size: 14px;
+}
+
+.speedex-card p {
+	margin: 0;
+	color: #50575e;
+	font-size: 12px;
+}
+
+.speedex-field {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 12px 0;
+	border-bottom: 1px solid #f0f0f1;
+}
+
+.speedex-field:last-child {
+	border-bottom: 0;
+}
+
+.speedex-field-label {
+	font-weight: 600;
+	font-size: 13px;
+}
+
+.speedex-field-desc {
+	display: block;
+	font-weight: 400;
+	font-size: 12px;
+	color: #50575e;
+	margin-top: 3px;
+}
+
+.speedex-code {
+	width: 100%;
+	min-height: 180px;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+	font-size: 12px;
+	direction: ltr;
+	text-align: left;
+	background: #f6f7f7;
+	border: 1px solid #c3c4c7;
+	border-radius: 6px;
+	padding: 10px;
+}
+
+.speedex-warning-box {
+	padding: 12px 14px;
+	background: #fcf9e8;
+	border: 1px solid #dba617;
+	border-radius: 8px;
+	margin-bottom: 14px;
+	font-size: 13px;
+}
+
+.speedex-confirm-label {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 10px 0 14px;
+	font-weight: 600;
+	font-size: 13px;
+}
+
+@media (max-width: 782px) {
+	.speedex-sticky-bar {
+		top: 0;
+		position: static;
+	}
+
+	.speedex-subtabs-layout {
+		grid-template-columns: 1fr;
+	}
+
+	.speedex-subtabs-nav {
+		flex-direction: row;
+		flex-wrap: wrap;
+		border-inline-end: 0;
+		border-bottom: 1px solid #e5e7eb;
+		padding-inline-end: 0;
+		padding-bottom: 10px;
+	}
+}

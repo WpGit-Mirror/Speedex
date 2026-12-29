@@ -162,7 +162,8 @@ for (const file of phpFiles) {
 // 7. Verify 100% Persian translation coverage in speedex-fa_IR.po & valid .mo magic.
 const poContent = fs.readFileSync(path.join(srcDir, 'languages/speedex-fa_IR.po'), 'utf8');
 for (const s of sourceStrings) {
-  const esc = s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const poKey = s.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+  const esc = poKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const re = new RegExp(`msgid "${esc}"\\r?\\nmsgstr "([^"]+)"`);
   const m = poContent.match(re);
   if (!m || !m[1].trim()) {
