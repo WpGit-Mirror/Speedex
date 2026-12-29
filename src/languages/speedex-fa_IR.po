@@ -3,7 +3,7 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Speedex 0.4.6\n"
+"Project-Id-Version: Speedex 0.5.5\n"
 "Report-Msgid-Bugs-To: https://github.com/WpGit-Mirror/Speedex/issues\n"
 "POT-Creation-Date: 2026-12-28 20:00+0000\n"
 "PO-Revision-Date: 2026-12-28 20:00+0000\n"
@@ -55,3 +55,29 @@ msgstr "سایر / ناشناخته"
 #: includes/Media/LazyLoad.php
 msgid "Play video"
 msgstr "پخش ویدیو"
+
+#: includes/Tools/ObjectCacheStatus.php
+msgid "Active (drop-in detected)"
+msgstr "فعال (فایل drop-in شناسایی شد)"
+
+#: includes/Tools/ObjectCacheStatus.php
+msgid "Available (drop-in not active)"
+msgstr "موجود (فایل drop-in فعال نیست)"
+
+#: includes/Tools/ObjectCacheStatus.php
+msgid "Not available on this server"
+msgstr "روی این سرور در دسترس نیست"
+
+#: includes/Cli/SpeedexCommand.php
+msgid "Speedex page cache purged."
+msgstr "کش صفحات اسپیدکس پاک‌سازی شد."
+
+#: includes/Cli/SpeedexCommand.php
+msgid "Speedex page cache directory was already empty."
+msgstr "پوشه کش صفحات اسپیدکس از قبل خالی بود."
+
+#. translators: 1: Succeeded URLs count, 2: Attempted URLs count.
+#: includes/Cli/SpeedexCommand.php
+#, php-format
+msgid "Preloaded %1$d of %2$d URLs."
+msgstr "%1$d از %2$d نشانی پیش‌بارگذاری شد."

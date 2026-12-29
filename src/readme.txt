@@ -4,7 +4,7 @@ Tags: cache, performance, pagespeed, optimization, core-web-vitals
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 0.4.6
+Stable tag: 0.5.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -42,6 +42,22 @@ Speedex detects your server automatically and is designed for LiteSpeed, Apache,
 No. Speedex does not include telemetry, tracking, or hidden external requests.
 
 == Changelog ==
+
+= 0.5.5 =
+* Phase 5 final verification: re-ran all structural, security, i18n, and archive checks for database cleanup, InnoDB conversion, orphan table scanner, `.sql` backup/restore, tweaks, object cache status, and WP-CLI commands.
+
+= 0.5.4 =
+* Added `Tools\ObjectCacheStatus` (Redis, Memcached, APCu, and `object-cache.php` drop-in reporter) and `Cli\SpeedexCommand` (`wp speedex purge`, `preload`, `status`, `db`) with full Persian (`fa_IR`) translations.
+
+= 0.5.3 =
+* Added `Tools\Tweaks` for optional WordPress bloat control (emojis, embeds, XML-RPC, Dashicons, front-end jQuery Migrate, WP version/RSD/shortlink, self-pingbacks, WooCommerce assets/cart fragments, and Heartbeat control).
+
+= 0.5.2 =
+* Added `Tools\OrphanTablesScanner` (strictly protects WordPress core tables and ALL active/inactive installed plugins, groups deleted-plugin tables separately from unknown tables, requires explicit backup confirmation before dropping).
+* Added pure-PHP `Tools\DatabaseBackup` for phpMyAdmin-compatible `.sql` export and safe `.sql` statement splitting/restore with explicit confirmation.
+
+= 0.5.1 =
+* Added `Tools\DatabaseOptimizer` for safe database cleanup (revisions with keep limit, auto-drafts, trashed posts/comments, spam comments, expired transients, `OPTIMIZE TABLE`, scheduled runs) and opt-in `MyISAM` to `InnoDB` conversion requiring explicit backup confirmation.
 
 = 0.4.6 =
 * Phase 4 final verification: re-ran all structural, security, i18n, and archive checks for lazy load, LCP, CLS, modern image serving, CDN rewriting, and local WebP/AVIF conversion/deletion.

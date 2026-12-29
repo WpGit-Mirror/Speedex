@@ -3,7 +3,7 @@
  * Plugin Name:       Speedex
  * Plugin URI:        https://wordpress.org/plugins/speedex/
  * Description:       Free, open-source caching and Core Web Vitals optimization for WordPress with full LiteSpeed, Apache, and Nginx support.
- * Version:           0.4.6
+ * Version:           0.5.5
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            WpGit.ir
@@ -24,7 +24,7 @@ if ( defined( 'SPEEDEX_VERSION' ) ) {
 	return;
 }
 
-define( 'SPEEDEX_VERSION', '0.4.6' );
+define( 'SPEEDEX_VERSION', '0.5.5' );
 define( 'SPEEDEX_FILE', __FILE__ );
 define( 'SPEEDEX_DIR', plugin_dir_path( __FILE__ ) );
 define( 'SPEEDEX_URL', plugin_dir_url( __FILE__ ) );

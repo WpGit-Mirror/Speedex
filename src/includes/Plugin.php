@@ -7,12 +7,14 @@
 
 namespace Speedex;
 
+use Speedex\Cli\SpeedexCommand;
 use Speedex\Media\ImageConverter;
 use Speedex\PageCache\Installer;
 use Speedex\PageCache\PageCacheManager;
 use Speedex\Server\HtaccessManager;
 use Speedex\Server\LiteSpeedHeaders;
 use Speedex\Server\ServerDetector;
+use Speedex\Tools\Tweaks;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -66,6 +68,13 @@ final class Plugin {
 	private $image_converter = null;
 
 	/**
+	 * WordPress bloat-control tweaks manager.
+	 *
+	 * @var Tweaks|null
+	 */
+	private $tweaks = null;
+
+	/**
 	 * Whether the plugin has already booted.
 	 *
 	 * @var bool
@@ -112,6 +121,12 @@ final class Plugin {
 
 		// Register automatic WebP/AVIF conversion hook on media uploads when enabled.
 		$this->image_converter()->register_hooks();
+
+		// Register optional WordPress bloat-control tweaks.
+		$this->tweaks()->register_hooks();
+
+		// Register WP-CLI commands only when running under WP-CLI.
+		SpeedexCommand::register();
 	}
 
 	/**
@@ -190,6 +205,19 @@ final class Plugin {
 		}
 
 		return $this->image_converter;
+	}
+
+	/**
+	 * Retrieve the Tweaks instance.
+	 *
+	 * @return Tweaks
+	 */
+	public function tweaks() {
+		if ( null === $this->tweaks ) {
+			$this->tweaks = new Tweaks( $this->settings() );
+		}
+
+		return $this->tweaks;
 	}
 
 	/**

@@ -89,6 +89,11 @@ require_once dirname( __DIR__ ) . '/src/includes/Media/LcpOptimizer.php';
 require_once dirname( __DIR__ ) . '/src/includes/Media/ClsOptimizer.php';
 require_once dirname( __DIR__ ) . '/src/includes/Media/CdnAndModernImages.php';
 require_once dirname( __DIR__ ) . '/src/includes/Media/ImageConverter.php';
+require_once dirname( __DIR__ ) . '/src/includes/Tools/DatabaseOptimizer.php';
+require_once dirname( __DIR__ ) . '/src/includes/Tools/OrphanTablesScanner.php';
+require_once dirname( __DIR__ ) . '/src/includes/Tools/DatabaseBackup.php';
+require_once dirname( __DIR__ ) . '/src/includes/Tools/Tweaks.php';
+require_once dirname( __DIR__ ) . '/src/includes/Tools/ObjectCacheStatus.php';
 
 $passed = 0;
 $failed = 0;
@@ -550,6 +555,84 @@ $db_defaults = \Speedex\Settings::defaults();
 speedex_assert( false === $db_defaults['db_innodb_enabled'], 'db_innodb_enabled defaults to false (opt-in)' );
 speedex_assert( false === $db_defaults['db_orphan_scan_enabled'], 'db_orphan_scan_enabled defaults to false (opt-in)' );
 speedex_assert( true === $db_defaults['db_require_backup_confirm'], 'db_require_backup_confirm defaults to true for safety' );
+
+// --- Tools DatabaseOptimizer tests ---
+$db_opt = new \Speedex\Tools\DatabaseOptimizer( null, new \Speedex\Settings() );
+speedex_assert( true === $db_opt->is_valid_table_identifier( 'wp_posts', 'wp_' ), 'accepts valid prefixed table name' );
+speedex_assert( false === $db_opt->is_valid_table_identifier( 'other_posts', 'wp_' ), 'rejects table without WP prefix' );
+speedex_assert( false === $db_opt->is_valid_table_identifier( 'wp_posts; DROP TABLE wp_users', 'wp_' ), 'blocks SQL injection in table name' );
+speedex_assert( false === $db_opt->supports_innodb(), 'supports_innodb returns false safely when wpdb missing' );
+$blocked_conv = $db_opt->convert_tables_to_innodb( array( 'wp_old_table' ), false );
+speedex_assert( empty( $blocked_conv['converted'] ) && array( 'wp_old_table' ) === $blocked_conv['skipped'], 'refuses InnoDB conversion without backup confirmation' );
+
+// --- Tools OrphanTablesScanner tests ---
+$scanner = new \Speedex\Tools\OrphanTablesScanner( null );
+$core_check = $scanner->classify_table( 'wp_posts', 'wp_', array() );
+speedex_assert( 'core' === $core_check['status'], 'protects WordPress core table' );
+
+$inactive_check = $scanner->classify_table( 'wp_yoast_indexable', 'wp_', array( 'wordpress-seo' ) );
+speedex_assert( 'installed_plugin' === $inactive_check['status'], 'protects installed (even inactive) plugin table' );
+
+$deleted_check = $scanner->classify_table( 'wp_yoast_indexable', 'wp_', array() );
+speedex_assert( 'known_deleted' === $deleted_check['status'] && 'wordpress-seo' === $deleted_check['plugin'], 'flags known deleted plugin table' );
+
+$unknown_check = $scanner->classify_table( 'wp_custom_app_logs', 'wp_', array() );
+speedex_assert( 'unknown' === $unknown_check['status'], 'labels unrecognized table as unknown' );
+
+$blocked_drop = $scanner->drop_tables( array( 'wp_yoast_indexable' ), false );
+speedex_assert( empty( $blocked_drop['dropped'] ) && array( 'wp_yoast_indexable' ) === $blocked_drop['skipped'], 'refuses dropping tables without backup confirmation' );
+
+// --- Tools DatabaseBackup tests ---
+$backup = new \Speedex\Tools\DatabaseBackup( null );
+$header = $backup->build_header( 'test_db' );
+speedex_assert( false !== strpos( $header, 'SET NAMES utf8mb4;' ), 'backup header sets utf8mb4' );
+speedex_assert( 'NULL' === $backup->escape_sql_value( null ), 'escapes null as NULL' );
+speedex_assert( "'it\\'s;ok'" === $backup->escape_sql_value( "it's;ok" ), 'escapes single quotes safely' );
+
+$sql_sample = "-- comment\nINSERT INTO `wp_options` VALUES ('a;b', 'c\\'d');\n/* block; */ UPDATE `wp_options` SET v = \"x;y\";\n";
+$stmts = $backup->split_sql_statements( $sql_sample );
+speedex_assert( 2 === count( $stmts ), 'split_sql_statements ignores semicolons in quotes and comments' );
+
+$blocked_restore = $backup->restore_sql( $sql_sample, false );
+speedex_assert( 0 === $blocked_restore['executed'], 'refuses SQL restore without explicit confirmation' );
+
+// --- Tools Tweaks tests ---
+$tweaks = new \Speedex\Tools\Tweaks( new \Speedex\Settings() );
+$filtered_pings = $tweaks->strip_self_pings(
+	array( 'https://example.com/post-1/', 'https://external.org/ref/' ),
+	'https://example.com'
+);
+speedex_assert( array( 'https://external.org/ref/' ) === $filtered_pings, 'strip_self_pings removes internal links only' );
+
+$hb_reduce = $tweaks->resolve_heartbeat_policy( 'reduce' );
+speedex_assert( 'reduce' === $hb_reduce['action'] && 60 === $hb_reduce['interval'], 'heartbeat reduce sets 60s interval' );
+$hb_disable = $tweaks->resolve_heartbeat_policy( 'disable' );
+speedex_assert( 'disable' === $hb_disable['action'] && 0 === $hb_disable['interval'], 'heartbeat disable returns disable action' );
+$hb_default = $tweaks->resolve_heartbeat_policy( 'unknown' );
+speedex_assert( 'default' === $hb_default['action'] && 15 === $hb_default['interval'], 'heartbeat unknown falls back to default' );
+
+// --- Tools ObjectCacheStatus tests ---
+$oc_status = new \Speedex\Tools\ObjectCacheStatus( $detector );
+$oc_active = $oc_status->get_report(
+	array(
+		'redis_ext'     => true,
+		'memcached_ext' => false,
+		'apcu_ext'      => true,
+		'dropin_active' => true,
+	)
+);
+speedex_assert( true === $oc_active['dropin_active'] && 'redis' === $oc_active['recommended'], 'recommends redis when active' );
+speedex_assert( array( 'redis', 'apcu' ) === $oc_active['available_backends'], 'lists available object cache backends' );
+
+$oc_none = $oc_status->get_report(
+	array(
+		'redis_ext'     => false,
+		'memcached_ext' => false,
+		'apcu_ext'      => false,
+		'dropin_active' => false,
+	)
+);
+speedex_assert( 'none' === $oc_none['recommended'] && empty( $oc_none['available_backends'] ), 'reports none when no object cache extension exists' );
 
 echo "UNIT TESTS: {$passed} passed, {$failed} failed.\n";
 exit( $failed > 0 ? 1 : 0 );
