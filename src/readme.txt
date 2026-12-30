@@ -1,10 +1,10 @@
 === Speedex ===
-Contributors: speedex
+Contributors: wpgit
 Tags: cache, performance, pagespeed, optimization, core-web-vitals
 Requires at least: 5.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.7.6
+Stable tag: 1.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -42,6 +42,15 @@ Speedex detects your server automatically and is designed for LiteSpeed, Apache,
 No. Speedex does not include telemetry, tracking, or hidden external requests.
 
 == Changelog ==
+
+= 1.0.0 =
+* First stable public release of Speedex (100% free, GPLv2 or later, 0 errors / 0 warnings on WordPress.org Plugin Check).
+* Full multi-server page caching for LiteSpeed / OpenLiteSpeed, Apache, Nginx, and PHP fallback with automatic `WP_CACHE` (`/* Added by Speedex */`) and `advanced-cache.php` drop-in management.
+* Complete Core Web Vitals optimization pipeline (`HtmlPipeline`): HTML/CSS/JS minification & combination, RUCSS, JS defer & delay until interaction, inline & local-stylesheet `font-display: swap`, automatic removal of unused `preconnect` hints when Delay JS is active, LCP preload hints with `fetchpriority="high"`, CLS dimensions, Lazy Load & YouTube Facade, and Pull-Zone CDN rewriting.
+* Built-in `WebP` / `AVIF` converter (WordPress Image Editor API) with auto-on-upload, batch conversion, and safe removal of Speedex-created files only.
+* Safe database optimizer: cleanup cards & schedule, single/bulk `MyISAM` to `InnoDB` conversion (backup-confirmed), protected orphan table scanner (protects core, `actionscheduler_*`, and all active/inactive installed plugins), and phpMyAdmin-compatible `.sql` backup export.
+* Modern responsive RTL/LTR emerald admin panel with sticky horizontal tabs, sticky side stats card (live SVG gauge, Preload/Purge/Save actions), exact deep-linking (`#tab=&subtab=&field=`), Quick & Advanced Site Analyzer, selective purge, JSON import/export, migration helpers, one-click presets, troubleshooting tools (`?nospeedex=1`, `SPEEDEX_DISABLE`, Reset All Settings), and official vector SVG logo (`assets/images/speedex-icon.svg`).
+* Persistent `Preload` queue crawling all public post types and taxonomies, automatic lifecycle cache purge hooks, conflicting caching plugin detection, WP-CLI commands, and 100% translation-ready English (`en_US`) source strings with complete Persian (`fa_IR`) localization.
 
 = 0.7.6 =
 * Added automatic conflicting caching plugin and foreign `advanced-cache.php` drop-in detection with a dismissible admin warning notice (`ConflictNotice`).
