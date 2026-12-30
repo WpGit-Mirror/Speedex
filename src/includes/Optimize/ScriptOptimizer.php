@@ -141,8 +141,11 @@ final class ScriptOptimizer {
 			return true;
 		}
 
-		if ( 1 === preg_match( '/\btype\s*=\s*["\']application\/(?:ld\+)?json["\']/i', $tag_html ) ) {
-			return true;
+		if ( 1 === preg_match( '/\btype\s*=\s*["\']([^"\']+)["\']/i', $tag_html, $type_match ) ) {
+			$script_type = strtolower( trim( (string) $type_match[1] ) );
+			if ( ! in_array( $script_type, array( 'text/javascript', 'application/javascript', 'module', 'speedex/delayed-js' ), true ) ) {
+				return true;
+			}
 		}
 
 		foreach ( $excludes as $pattern ) {

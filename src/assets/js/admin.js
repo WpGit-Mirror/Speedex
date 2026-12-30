@@ -114,6 +114,13 @@
 				if (btn) {
 					btn.disabled = !this.checked;
 				}
+				var selector = this.getAttribute('data-controls-selector');
+				if (selector) {
+					var list = document.querySelectorAll(selector);
+					for (var k = 0; k < list.length; k++) {
+						list[k].disabled = !this.checked;
+					}
+				}
 			});
 		}
 	}
@@ -212,6 +219,63 @@
 			return;
 		}
 
+		var labelSpan = btn.querySelector('span');
+		var idleText = btn.getAttribute('data-idle-text') || (labelSpan ? labelSpan.textContent : '');
+		var loadingText = btn.getAttribute('data-loading-text') || window.speedexAdmin.checkingText || '...';
+		var doneText = btn.getAttribute('data-done-text') || idleText;
+
+		function setBtnText(text) {
+			if (labelSpan) {
+				labelSpan.textContent = text;
+			}
+		}
+
+		function makeCheckSection(title, items, variant) {
+			var box = document.createElement('div');
+			box.className = 'speedex-check-section is-' + variant;
+
+			var heading = document.createElement('h3');
+			heading.className = 'speedex-check-section-title';
+			heading.textContent = title + ' (' + items.length + ')';
+			box.appendChild(heading);
+
+			var list = document.createElement('ul');
+			list.className = 'speedex-check-list';
+			for (var i = 0; i < items.length; i++) {
+				var item = items[i];
+				var li = document.createElement('li');
+				li.className = 'speedex-check-item';
+
+				var row = document.createElement('div');
+				row.className = 'speedex-check-item-row';
+
+				var name = document.createElement('span');
+				name.className = 'speedex-check-item-label';
+				name.textContent = typeof item === 'string' ? item : String(item.label || item.key || '');
+				row.appendChild(name);
+
+				if (item && typeof item === 'object' && item.value) {
+					var badge = document.createElement('span');
+					badge.className = 'speedex-check-badge';
+					badge.textContent = String(item.value);
+					row.appendChild(badge);
+				}
+
+				li.appendChild(row);
+
+				if (item && typeof item === 'object' && item.reason) {
+					var reason = document.createElement('div');
+					reason.className = 'speedex-check-item-reason';
+					reason.textContent = String(item.reason);
+					li.appendChild(reason);
+				}
+
+				list.appendChild(li);
+			}
+			box.appendChild(list);
+			return box;
+		}
+
 		btn.addEventListener('click', function () {
 			var advancedEl = document.getElementById('speedex-check-advanced');
 			var formData = new window.FormData();
@@ -220,8 +284,10 @@
 			formData.append('advanced', (advancedEl && advancedEl.checked) ? '1' : '0');
 
 			btn.disabled = true;
+			btn.classList.add('is-loading');
+			setBtnText(loadingText);
 			resultBox.hidden = false;
-			resultBox.textContent = window.speedexAdmin.checkingText || '...';
+			resultBox.textContent = loadingText;
 
 			window.fetch(window.speedexAdmin.ajaxUrl, {
 				method: 'POST',
@@ -233,38 +299,78 @@
 				})
 				.then(function (payload) {
 					if (payload && payload.success && payload.data) {
+						var data = payload.data;
+						var labels = data.labels || {};
+						var stats = data.stats || {};
+						var activeItems = Array.isArray(data.activeItems) ? data.activeItems : [];
+						var missingItems = Array.isArray(data.recommendedItems) ? data.recommendedItems : [];
+						var findings = Array.isArray(data.findings) ? data.findings : [];
+
 						resultBox.textContent = '';
-						if (Array.isArray(payload.data.findings) && payload.data.findings.length > 0) {
-							var ul = document.createElement('ul');
-							ul.style.margin = '0 0 12px';
-							ul.style.paddingInlineStart = '18px';
-							for (var i = 0; i < payload.data.findings.length; i++) {
-								var li = document.createElement('li');
-								li.textContent = String(payload.data.findings[i]);
-								ul.appendChild(li);
-							}
-							resultBox.appendChild(ul);
-						} else if (payload.data.summary) {
-							var p = document.createElement('p');
-							p.textContent = String(payload.data.summary);
-							resultBox.appendChild(p);
+
+						// Summary stats strip
+						var statsGrid = document.createElement('div');
+						statsGrid.className = 'speedex-check-stats';
+						var statDefs = [
+							{ label: labels.checked || 'Checked', value: stats.total != null ? stats.total : (activeItems.length + missingItems.length), cls: '' },
+							{ label: labels.active || 'Active', value: stats.active != null ? stats.active : activeItems.length, cls: 'is-active' },
+							{ label: labels.missing || 'Needs Enabling', value: stats.missing != null ? stats.missing : missingItems.length, cls: missingItems.length > 0 ? 'is-missing' : 'is-active' }
+						];
+						for (var s = 0; s < statDefs.length; s++) {
+							var tile = document.createElement('div');
+							tile.className = 'speedex-check-stat-tile ' + statDefs[s].cls;
+							var sv = document.createElement('span');
+							sv.className = 'speedex-check-stat-val';
+							sv.textContent = String(statDefs[s].value);
+							var sl = document.createElement('span');
+							sl.className = 'speedex-check-stat-lbl';
+							sl.textContent = String(statDefs[s].label);
+							tile.appendChild(sv);
+							tile.appendChild(sl);
+							statsGrid.appendChild(tile);
 						}
-						if (payload.data.applyUrl && payload.data.applyLabel) {
+						resultBox.appendChild(statsGrid);
+
+						if (missingItems.length > 0) {
+							resultBox.appendChild(makeCheckSection(labels.missingHeading || 'Recommended to Enable', missingItems, 'missing'));
+						} else if (labels.allGood) {
+							var ok = document.createElement('div');
+							ok.className = 'speedex-check-all-good';
+							ok.textContent = String(labels.allGood);
+							resultBox.appendChild(ok);
+						}
+
+						if (activeItems.length > 0) {
+							resultBox.appendChild(makeCheckSection(labels.activeHeading || 'Active Features', activeItems, 'active'));
+						}
+
+						if (findings.length > 0) {
+							resultBox.appendChild(makeCheckSection(labels.findingsHeading || 'Environment & Scan Details', findings, 'info'));
+						}
+
+						if (missingItems.length > 0 && data.applyUrl && data.applyLabel) {
+							var actions = document.createElement('div');
+							actions.className = 'speedex-check-actions';
 							var link = document.createElement('a');
 							link.className = 'speedex-btn speedex-btn-primary';
-							link.href = String(payload.data.applyUrl);
-							link.textContent = String(payload.data.applyLabel);
-							resultBox.appendChild(link);
+							link.href = String(data.applyUrl);
+							link.textContent = String(data.applyLabel);
+							actions.appendChild(link);
+							resultBox.appendChild(actions);
 						}
+						setBtnText(doneText);
 					} else {
 						resultBox.textContent = window.speedexAdmin.errorText || '';
+						setBtnText(idleText);
 					}
 				})
 				.catch(function () {
 					resultBox.textContent = window.speedexAdmin.errorText || '';
+					setBtnText(idleText);
 				})
 				.finally(function () {
 					btn.disabled = false;
+					btn.classList.remove('is-loading');
 				});
 		});
 	}
@@ -314,20 +420,27 @@
 								stats.total,
 								payload.data.statusLabel || ''
 							);
+							if (payload.data.cacheStats) {
+								updateCacheStatsUI(payload.data.cacheStats);
+							}
 						}
-						window.setTimeout(function () {
-							window.location.reload();
-						}, 350);
-					} else if (statusEl) {
-						statusEl.classList.add('is-error');
-						statusEl.textContent = (payload && payload.data && payload.data.message) ? payload.data.message : (window.speedexAdmin.errorText || '');
+						showSpeedexToast((payload.data && payload.data.message) ? payload.data.message : (window.speedexAdmin.savedText || ''), false);
+					} else {
+						var errMsg = (payload && payload.data && payload.data.message) ? payload.data.message : (window.speedexAdmin.errorText || '');
+						if (statusEl) {
+							statusEl.classList.add('is-error');
+							statusEl.textContent = errMsg;
+						}
+						showSpeedexToast(errMsg, true);
 					}
 				})
 				.catch(function () {
+					var netErr = window.speedexAdmin.errorText || '';
 					if (statusEl) {
 						statusEl.classList.add('is-error');
-						statusEl.textContent = window.speedexAdmin.errorText || '';
+						statusEl.textContent = netErr;
 					}
+					showSpeedexToast(netErr, true);
 				})
 				.finally(function () {
 					if (saveBtn) {
@@ -431,6 +544,406 @@
 		}
 	}
 
+	function updateCacheStatsUI(stats) {
+		if (!stats) {
+			return;
+		}
+		var map = {
+			'speedex-stat-files': stats.files,
+			'speedex-stat-size': stats.size,
+			'speedex-stat-modified': stats.last_modified,
+			'speedex-stat-queue': stats.queue_count,
+			'speedex-stat-needs-convert': stats.needs_convert,
+			'speedex-stat-modern-format': stats.modern_format,
+			'speedex-stat-myisam': stats.myisam_count,
+			'speedex-stat-orphans': stats.orphan_count,
+			'speedex-media-stat-needs': stats.needs_convert,
+			'speedex-media-stat-modern': stats.modern_format,
+			'speedex-innodb-stat-count': stats.myisam_count,
+			'speedex-orphan-stat-count': stats.orphan_count
+		};
+		Object.keys(map).forEach(function (id) {
+			var el = document.getElementById(id);
+			if (el && typeof map[id] !== 'undefined') {
+				el.textContent = String(map[id]);
+			}
+		});
+	}
+
+	function sendSpeedexAjax(ajaxAction, extraData, triggerEl, onSuccess) {
+		if (!window.speedexAdmin || !window.speedexAdmin.ajaxUrl) {
+			return;
+		}
+		if (triggerEl) {
+			if (triggerEl.classList.contains('is-loading')) {
+				return;
+			}
+			triggerEl.classList.add('is-loading');
+			triggerEl.setAttribute('aria-busy', 'true');
+		}
+
+		var formData = extraData instanceof window.FormData ? extraData : new window.FormData();
+		formData.set('action', ajaxAction);
+		formData.set('nonce', window.speedexAdmin.nonce || '');
+
+		window.fetch(window.speedexAdmin.ajaxUrl, {
+			method: 'POST',
+			credentials: 'same-origin',
+			body: formData
+		})
+			.then(function (resp) {
+				return resp.json();
+			})
+			.then(function (payload) {
+				if (payload && payload.success && payload.data) {
+					if (payload.data.cacheStats) {
+						updateCacheStatsUI(payload.data.cacheStats);
+					}
+					if (typeof onSuccess === 'function') {
+						onSuccess(payload.data);
+					}
+					showSpeedexToast(payload.data.message || '', false);
+				} else {
+					if (payload && payload.data && payload.data.cacheStats) {
+						updateCacheStatsUI(payload.data.cacheStats);
+					}
+					showSpeedexToast((payload && payload.data && payload.data.message) ? payload.data.message : (window.speedexAdmin.errorText || ''), true);
+				}
+			})
+			.catch(function () {
+				showSpeedexToast(window.speedexAdmin.errorText || '', true);
+			})
+			.finally(function () {
+				if (triggerEl) {
+					triggerEl.classList.remove('is-loading');
+					triggerEl.removeAttribute('aria-busy');
+				}
+			});
+	}
+
+	function bindAjaxActionButton(btnId, ajaxAction, extraDataFn) {
+		var btn = document.getElementById(btnId);
+		if (!btn || !window.speedexAdmin || !window.speedexAdmin.ajaxUrl) {
+			return;
+		}
+		btn.addEventListener('click', function (event) {
+			event.preventDefault();
+			var data = typeof extraDataFn === 'function' ? extraDataFn() : new window.FormData();
+			sendSpeedexAjax(ajaxAction, data, btn);
+		});
+	}
+
+	function updateDbCleanPills(dbCounts) {
+		if (!dbCounts) {
+			return;
+		}
+		var total = 0;
+		Object.keys(dbCounts).forEach(function (key) {
+			total += parseInt(dbCounts[key], 10) || 0;
+		});
+		var links = document.querySelectorAll('a.speedex-cleanup-card[href*="action=speedex_db_clean"]');
+		for (var i = 0; i < links.length; i++) {
+			var pill = links[i].querySelector('.speedex-count-pill');
+			if (!pill) {
+				continue;
+			}
+			try {
+				var url = new window.URL(links[i].href, window.location.origin);
+				var task = url.searchParams.get('task') || 'all';
+				var val = task === 'all' ? total : (parseInt(dbCounts[task], 10) || 0);
+				pill.textContent = String(val);
+				pill.classList.toggle('has-items', val > 0);
+			} catch (e) {}
+		}
+	}
+
+	function removeTableRows(formId, removedNames) {
+		if (!removedNames || !removedNames.length) {
+			return;
+		}
+		var nameSet = {};
+		for (var r = 0; r < removedNames.length; r++) {
+			nameSet[removedNames[r]] = true;
+		}
+		var btns = document.querySelectorAll('button[form="' + formId + '"]');
+		for (var i = 0; i < btns.length; i++) {
+			var val = btns[i].value || '';
+			if (nameSet[val]) {
+				var row = btns[i].closest('tr');
+				if (row && row.parentNode) {
+					row.parentNode.removeChild(row);
+				}
+			}
+		}
+	}
+
+	function bindAjaxActionLinks() {
+		document.addEventListener('click', function (event) {
+			var link = event.target && event.target.closest ? event.target.closest('a[href*="admin-post.php?action=speedex_"]') : null;
+			if (!link || !window.speedexAdmin || !window.speedexAdmin.ajaxUrl) {
+				return;
+			}
+			var href = link.getAttribute('href') || '';
+			var url;
+			try {
+				url = new window.URL(href, window.location.origin);
+			} catch (e) {
+				return;
+			}
+			var action = url.searchParams.get('action') || '';
+			if (action === 'speedex_export_json' || action === 'speedex_db_backup' || action === 'speedex_purge_cache') {
+				// Downloads stay normal navigation; top admin-bar purge is handled separately.
+				return;
+			}
+
+			var fd = new window.FormData();
+			if (action === 'speedex_db_clean') {
+				event.preventDefault();
+				fd.append('task', url.searchParams.get('task') || 'all');
+				sendSpeedexAjax('speedex_ajax_db_clean', fd, link, function (data) {
+					updateDbCleanPills(data.dbCounts);
+				});
+			} else if (action === 'speedex_selective_purge') {
+				event.preventDefault();
+				fd.append('scope', url.searchParams.get('scope') || 'all');
+				sendSpeedexAjax('speedex_ajax_selective_purge', fd, link);
+			} else if (action === 'speedex_migrate_plugin') {
+				event.preventDefault();
+				fd.append('source', url.searchParams.get('source') || '');
+				sendSpeedexAjax('speedex_ajax_migrate_plugin', fd, link);
+			} else if (action === 'speedex_apply_preset') {
+				event.preventDefault();
+				fd.append('preset', url.searchParams.get('preset') || '');
+				sendSpeedexAjax('speedex_ajax_apply_preset', fd, link);
+			} else if (action === 'speedex_apply_recommended_profile') {
+				event.preventDefault();
+				fd.append('preset', 'recommended');
+				sendSpeedexAjax('speedex_ajax_apply_preset', fd, link);
+			} else if (action === 'speedex_apply_recommendations') {
+				event.preventDefault();
+				sendSpeedexAjax('speedex_ajax_apply_recommendations', fd, link);
+			}
+		});
+	}
+
+	function bindAjaxDetachedForms() {
+		var formMap = {
+			'speedex-db-innodb-form': {
+				ajaxAction: 'speedex_ajax_db_innodb',
+				onSuccess: function (data) {
+					removeTableRows('speedex-db-innodb-form', data.removed);
+				}
+			},
+			'speedex-db-orphans-form': {
+				ajaxAction: 'speedex_ajax_db_orphans',
+				onSuccess: function (data) {
+					removeTableRows('speedex-db-orphans-form', data.removed);
+				}
+			},
+			'speedex-purge-list-form': {
+				ajaxAction: 'speedex_ajax_selective_purge',
+				onSuccess: function () {
+					var ta = document.getElementById('speedex-purge-items');
+					if (ta) {
+						ta.value = '';
+					}
+				}
+			},
+			'speedex-import-json-form': {
+				ajaxAction: 'speedex_ajax_import_json'
+			},
+			'speedex-reset-settings-form': {
+				ajaxAction: 'speedex_ajax_reset_settings'
+			}
+		};
+
+		Object.keys(formMap).forEach(function (formId) {
+			var form = document.getElementById(formId);
+			if (!form) {
+				return;
+			}
+			var cfg = formMap[formId];
+			form.addEventListener('submit', function (event) {
+				event.preventDefault();
+				var fd = new window.FormData(form);
+				var submitter = event.submitter || null;
+				if (submitter && submitter.name) {
+					fd.set(submitter.name, submitter.value);
+				}
+				sendSpeedexAjax(cfg.ajaxAction, fd, submitter, cfg.onSuccess);
+			});
+		});
+	}
+
+	function stripStatusQueryParams() {
+		if (!window.history || !window.history.replaceState || !window.URL) {
+			return;
+		}
+		try {
+			var url = new window.URL(window.location.href);
+			var keys = [
+				'speedex_purged',
+				'speedex_preloaded',
+				'speedex_preset',
+				'speedex_migrated',
+				'speedex_imported',
+				'speedex_db_clean',
+				'speedex_innodb',
+				'speedex_orphans',
+				'speedex_img_action',
+				'speedex_img_count',
+				'speedex_reset'
+			];
+			var changed = false;
+			for (var i = 0; i < keys.length; i++) {
+				if (url.searchParams.has(keys[i])) {
+					url.searchParams.delete(keys[i]);
+					changed = true;
+				}
+			}
+			if (changed) {
+				window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+			}
+		} catch (e) {}
+	}
+
+	function getOrCreateToastContainer() {
+		var container = document.getElementById('speedex-toast-container');
+		if (!container) {
+			container = document.createElement('div');
+			container.id = 'speedex-toast-container';
+			container.className = 'speedex-toast-container';
+			container.setAttribute('aria-live', 'polite');
+			document.body.appendChild(container);
+		}
+		return container;
+	}
+
+	function attachToastLifecycle(toast) {
+		var timerId = window.setTimeout(function () {
+			if (toast.parentNode) {
+				toast.parentNode.removeChild(toast);
+			}
+		}, 5000);
+
+		var closeBtn = toast.querySelector('.speedex-toast-close');
+		if (closeBtn) {
+			closeBtn.addEventListener('click', function () {
+				window.clearTimeout(timerId);
+				if (toast.parentNode) {
+					toast.parentNode.removeChild(toast);
+				}
+			});
+		}
+	}
+
+	function showSpeedexToast(message, isError) {
+		if (!message) {
+			return;
+		}
+		var container = getOrCreateToastContainer();
+		var existingTexts = container.querySelectorAll('.speedex-toast-text');
+		for (var e = 0; e < existingTexts.length; e++) {
+			if (existingTexts[e].textContent === String(message)) {
+				return;
+			}
+		}
+
+		var toast = document.createElement('div');
+		toast.className = 'speedex-toast' + (isError ? ' is-error' : '');
+		toast.setAttribute('role', 'status');
+
+		var body = document.createElement('div');
+		body.className = 'speedex-toast-body';
+
+		var icon = document.createElement('span');
+		icon.className = 'speedex-toast-icon';
+		icon.textContent = isError ? '!' : '✓';
+
+		var text = document.createElement('span');
+		text.className = 'speedex-toast-text';
+		text.textContent = String(message);
+
+		var closeBtn = document.createElement('button');
+		closeBtn.type = 'button';
+		closeBtn.className = 'speedex-toast-close';
+		closeBtn.setAttribute('aria-label', 'Close');
+		closeBtn.textContent = '×';
+
+		var bar = document.createElement('div');
+		bar.className = 'speedex-toast-progress';
+
+		body.appendChild(icon);
+		body.appendChild(text);
+		body.appendChild(closeBtn);
+		toast.appendChild(body);
+		toast.appendChild(bar);
+		// Append so the newest toast always sits at the bottom of the stack.
+		container.appendChild(toast);
+
+		attachToastLifecycle(toast);
+	}
+
+	window.speedexShowToast = showSpeedexToast;
+
+	function initToasts() {
+		stripStatusQueryParams();
+		var container = document.getElementById('speedex-toast-container');
+		if (container && container.parentNode !== document.body) {
+			document.body.appendChild(container);
+		}
+		var existingToasts = document.querySelectorAll('.speedex-toast');
+		for (var i = 0; i < existingToasts.length; i++) {
+			attachToastLifecycle(existingToasts[i]);
+		}
+
+		try {
+			var pending = window.sessionStorage.getItem('speedex_pending_toast');
+			if (pending) {
+				window.sessionStorage.removeItem('speedex_pending_toast');
+				showSpeedexToast(pending, false);
+			}
+		} catch (e) {}
+	}
+
+	function initLiveCacheStatsPolling() {
+		if (!window.speedexAdmin || !window.speedexAdmin.ajaxUrl || !document.getElementById('speedex-stat-files')) {
+			return;
+		}
+		var inFlight = false;
+		window.setInterval(function () {
+			if (inFlight || document.hidden) {
+				return;
+			}
+			var overviewPanel = document.querySelector('.speedex-panel[data-tab="overview"]');
+			if (!overviewPanel || !overviewPanel.classList.contains('is-active') || overviewPanel.hidden) {
+				return;
+			}
+			inFlight = true;
+			var formData = new window.FormData();
+			formData.append('action', 'speedex_cache_stats');
+			formData.append('nonce', window.speedexAdmin.nonce || '');
+
+			window.fetch(window.speedexAdmin.ajaxUrl, {
+				method: 'POST',
+				credentials: 'same-origin',
+				body: formData
+			})
+				.then(function (resp) {
+					return resp.json();
+				})
+				.then(function (payload) {
+					if (payload && payload.success && payload.data && payload.data.cacheStats) {
+						updateCacheStatsUI(payload.data.cacheStats);
+					}
+				})
+				.catch(function () {})
+				.finally(function () {
+					inFlight = false;
+				});
+		}, 10000);
+	}
+
 	function init() {
 		var tabButtons = document.querySelectorAll('.speedex-tab-btn[data-tab]');
 		for (var i = 0; i < tabButtons.length; i++) {
@@ -480,6 +993,29 @@
 
 		initSiteCheck();
 		initAjaxSave(document.getElementById('speedex-settings-form'));
+		bindAjaxActionButton('speedex-purge-btn', 'speedex_ajax_purge_cache');
+		bindAjaxActionButton('speedex-preload-btn', 'speedex_ajax_preload_cache');
+		bindAjaxActionButton('speedex-convert-images-btn', 'speedex_ajax_bulk_convert_images', function () {
+			var fd = new window.FormData();
+			var formatEl = document.getElementById('speedex-field-image_convert_format');
+			var qualityEl = document.getElementById('speedex-field-image_convert_quality');
+			var skipEl = document.getElementById('speedex-field-image_convert_skip_larger');
+			if (formatEl && formatEl.value) {
+				fd.append('format', formatEl.value);
+			}
+			if (qualityEl && qualityEl.value) {
+				fd.append('quality', qualityEl.value);
+			}
+			if (skipEl) {
+				fd.append('skip_larger', skipEl.checked ? '1' : '0');
+			}
+			return fd;
+		});
+		bindAjaxActionButton('speedex-delete-images-btn', 'speedex_ajax_bulk_delete_images');
+		bindAjaxActionLinks();
+		bindAjaxDetachedForms();
+		initToasts();
+		initLiveCacheStatsPolling();
 	}
 
 	if (document.readyState === 'loading') {

@@ -45,6 +45,16 @@ final class ImageConverter {
 	private $settings;
 
 	/**
+	 * Lightweight diagnostics recorded during the most recent convert_attachment() call.
+	 *
+	 * @var array<string, int>
+	 */
+	private $last_stats = array(
+		'skipped_larger' => 0,
+		'failed'         => 0,
+	);
+
+	/**
 	 * Constructor.
 	 *
 	 * @param Settings|null $settings Optional plugin settings instance.
@@ -148,6 +158,7 @@ final class ImageConverter {
 		$quality = max( 60, min( 100, (int) $quality ) );
 		$editor  = wp_get_image_editor( $source_path );
 		if ( function_exists( 'is_wp_error' ) && is_wp_error( $editor ) ) {
+			++$this->last_stats['failed'];
 			return null;
 		}
 
@@ -157,11 +168,13 @@ final class ImageConverter {
 
 		$saved = $editor->save( $target_path, $mime );
 		if ( function_exists( 'is_wp_error' ) && is_wp_error( $saved ) ) {
+			++$this->last_stats['failed'];
 			return null;
 		}
 
 		$created_path = ( is_array( $saved ) && ! empty( $saved['path'] ) ) ? (string) $saved['path'] : $target_path;
 		if ( ! is_file( $created_path ) ) {
+			++$this->last_stats['failed'];
 			return null;
 		}
 
@@ -170,6 +183,7 @@ final class ImageConverter {
 			$new_size  = filesize( $created_path );
 			if ( false !== $orig_size && false !== $new_size && $new_size >= $orig_size ) {
 				$this->delete_file_via_fs( $created_path );
+				++$this->last_stats['skipped_larger'];
 				return null;
 			}
 		}
@@ -301,14 +315,30 @@ final class ImageConverter {
 	 * @param string $format      Target format: 'webp' or 'avif'.
 	 * @param int    $quality     Output quality (60..100).
 	 * @param bool   $skip_larger Skip outputs larger than original.
-	 * @return array<string, int> Summary with 'processed' and 'converted_files'.
+	 * @return array<string, mixed> Summary with counts and format support status.
 	 */
 	public function bulk_convert_batch( $limit = 10, $offset = 0, $format = 'webp', $quality = 88, $skip_larger = true ) {
+		$format = strtolower( trim( (string) $format ) );
+		if ( ! isset( self::FORMAT_MIMES[ $format ] ) ) {
+			$format = 'webp';
+		}
+
+		$summary = array(
+			'processed'          => 0,
+			'converted_files'    => 0,
+			'skipped_larger'     => 0,
+			'failed'             => 0,
+			'unsupported_format' => false,
+			'format'             => $format,
+		);
+
+		if ( ! $this->supports_format( $format ) ) {
+			$summary['unsupported_format'] = true;
+			return $summary;
+		}
+
 		if ( ! class_exists( '\\WP_Query' ) ) {
-			return array(
-				'processed'       => 0,
-				'converted_files' => 0,
-			);
+			return $summary;
 		}
 
 		$limit  = max( 1, min( 50, (int) $limit ) );
@@ -322,25 +352,31 @@ final class ImageConverter {
 				'posts_per_page'         => $limit,
 				'offset'                 => $offset,
 				'fields'                 => 'ids',
+				'meta_query'             => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Bounded batch lookup (max 50 IDs, no_found_rows) targeting only unconverted JPG/JPEG/PNG attachments.
+					array(
+						'key'     => self::META_KEY,
+						'compare' => 'NOT EXISTS',
+					),
+				),
 				'no_found_rows'          => true,
 				'update_post_meta_cache' => false,
 				'update_post_term_cache' => false,
 			)
 		);
 
-		$processed = 0;
-		$converted = 0;
-
 		foreach ( $query->posts as $attachment_id ) {
-			++$processed;
-			$added      = $this->convert_attachment( (int) $attachment_id, $format, $quality, $skip_larger );
-			$converted += count( $added );
+			++$summary['processed'];
+			$this->last_stats = array(
+				'skipped_larger' => 0,
+				'failed'         => 0,
+			);
+			$added                      = $this->convert_attachment( (int) $attachment_id, $format, $quality, $skip_larger );
+			$summary['converted_files'] += count( $added );
+			$summary['skipped_larger']  += $this->last_stats['skipped_larger'];
+			$summary['failed']          += $this->last_stats['failed'];
 		}
 
-		return array(
-			'processed'       => $processed,
-			'converted_files' => $converted,
-		);
+		return $summary;
 	}
 
 	/**

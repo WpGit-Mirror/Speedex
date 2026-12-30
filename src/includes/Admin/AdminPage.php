@@ -99,6 +99,20 @@ final class AdminPage {
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
 		add_action( 'wp_ajax_speedex_save_settings', array( $this, 'handle_ajax_save' ) );
 		add_action( 'wp_ajax_speedex_site_check', array( $this, 'handle_ajax_site_check' ) );
+		add_action( 'wp_ajax_speedex_ajax_purge_cache', array( $this, 'handle_ajax_purge_cache' ) );
+		add_action( 'wp_ajax_speedex_ajax_preload_cache', array( $this, 'handle_ajax_preload_cache' ) );
+		add_action( 'wp_ajax_speedex_cache_stats', array( $this, 'handle_ajax_cache_stats' ) );
+		add_action( 'wp_ajax_speedex_ajax_bulk_convert_images', array( $this, 'handle_ajax_bulk_convert_images' ) );
+		add_action( 'wp_ajax_speedex_ajax_bulk_delete_images', array( $this, 'handle_ajax_bulk_delete_images' ) );
+		add_action( 'wp_ajax_speedex_ajax_db_clean', array( $this, 'handle_ajax_db_clean' ) );
+		add_action( 'wp_ajax_speedex_ajax_db_innodb', array( $this, 'handle_ajax_db_innodb' ) );
+		add_action( 'wp_ajax_speedex_ajax_db_orphans', array( $this, 'handle_ajax_db_orphans' ) );
+		add_action( 'wp_ajax_speedex_ajax_selective_purge', array( $this, 'handle_ajax_selective_purge' ) );
+		add_action( 'wp_ajax_speedex_ajax_import_json', array( $this, 'handle_ajax_import_json' ) );
+		add_action( 'wp_ajax_speedex_ajax_migrate_plugin', array( $this, 'handle_ajax_migrate_plugin' ) );
+		add_action( 'wp_ajax_speedex_ajax_apply_preset', array( $this, 'handle_ajax_apply_preset' ) );
+		add_action( 'wp_ajax_speedex_ajax_reset_settings', array( $this, 'handle_ajax_reset_settings' ) );
+		add_action( 'wp_ajax_speedex_ajax_apply_recommendations', array( $this, 'handle_ajax_apply_recommendations' ) );
 		add_action( 'admin_post_speedex_purge_cache', array( $this, 'handle_purge_cache' ) );
 		add_action( 'admin_post_speedex_preload_cache', array( $this, 'handle_preload_cache' ) );
 		add_action( 'admin_post_speedex_selective_purge', array( $this, 'handle_selective_purge' ) );
@@ -588,6 +602,608 @@ final class AdminPage {
 				'message'     => __( 'Settings saved.', 'speedex' ),
 				'score'       => $score,
 				'statusLabel' => $this->get_status_label( $score ),
+				'cacheStats'  => $this->format_cache_stats_payload(),
+			)
+		);
+	}
+
+	/**
+	 * Format cache directory, media, and database metrics for live AJAX UI updates.
+	 *
+	 * @return array<string, string>
+	 */
+	private function format_cache_stats_payload() {
+		$cache         = $this->get_cache_stats();
+		$media_counts  = $this->get_media_counts();
+		$myisam_count  = 0;
+		$orphan_count  = 0;
+		global $wpdb;
+		if ( isset( $wpdb ) && is_object( $wpdb ) ) {
+			$db_opt         = new DatabaseOptimizer( $wpdb, $this->settings );
+			$myisam_count   = count( $db_opt->get_myisam_tables() );
+			$orphan_scanner = new \Speedex\Tools\OrphanTablesScanner( $wpdb );
+			$orphan_groups  = $orphan_scanner->scan();
+			$orphan_count   = count( $orphan_groups['known_deleted'] );
+		}
+		$last_modified = $cache['last_modified'] > 0
+			? sprintf(
+				/* translators: %s: human-readable time difference. */
+				__( '%s ago', 'speedex' ),
+				human_time_diff( (int) $cache['last_modified'], time() )
+			)
+			: '—';
+
+		return array(
+			'files'         => number_format_i18n( (int) $cache['files'] ),
+			'size'          => (string) size_format( (int) $cache['size_bytes'], 1 ),
+			'last_modified' => $last_modified,
+			'queue_count'   => number_format_i18n( (int) $cache['queue_count'] ),
+			'needs_convert' => number_format_i18n( (int) $media_counts['needs_convert'] ),
+			'modern_format' => number_format_i18n( (int) $media_counts['modern_format'] ),
+			'myisam_count'  => number_format_i18n( (int) $myisam_count ),
+			'orphan_count'  => number_format_i18n( (int) $orphan_count ),
+		);
+	}
+
+	/**
+	 * Handle instant AJAX cache purge without reloading the settings screen.
+	 *
+	 * @return void
+	 */
+	public function handle_ajax_purge_cache() {
+		check_ajax_referer( self::SAVE_NONCE_ACTION, 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error(
+				array( 'message' => __( 'You do not have permission to perform this action.', 'speedex' ) ),
+				403
+			);
+		}
+
+		Plugin::instance()->page_cache()->purge_all();
+
+		wp_send_json_success(
+			array(
+				'message'    => __( 'Speedex page cache purged.', 'speedex' ),
+				'cacheStats' => $this->format_cache_stats_payload(),
+			)
+		);
+	}
+
+	/**
+	 * Handle instant AJAX manual cache preload without reloading the settings screen.
+	 *
+	 * @return void
+	 */
+	public function handle_ajax_preload_cache() {
+		check_ajax_referer( self::SAVE_NONCE_ACTION, 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error(
+				array( 'message' => __( 'You do not have permission to perform this action.', 'speedex' ) ),
+				403
+			);
+		}
+
+		Plugin::instance()->page_cache()->start_manual_preload( 5 );
+
+		wp_send_json_success(
+			array(
+				'message'    => __( 'Cache preload scheduled in the background.', 'speedex' ),
+				'cacheStats' => $this->format_cache_stats_payload(),
+			)
+		);
+	}
+
+	/**
+	 * Return lightweight live cache directory metrics for 10-second Dashboard polling.
+	 *
+	 * @return void
+	 */
+	public function handle_ajax_cache_stats() {
+		check_ajax_referer( self::SAVE_NONCE_ACTION, 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error(
+				array( 'message' => __( 'You do not have permission to perform this action.', 'speedex' ) ),
+				403
+			);
+		}
+
+		wp_send_json_success(
+			array(
+				'cacheStats' => $this->format_cache_stats_payload(),
+			)
+		);
+	}
+
+	/**
+	 * Handle instant AJAX batch conversion of JPG/JPEG/PNG images to WebP/AVIF.
+	 *
+	 * @return void
+	 */
+	public function handle_ajax_bulk_convert_images() {
+		check_ajax_referer( self::SAVE_NONCE_ACTION, 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error(
+				array( 'message' => __( 'You do not have permission to perform this action.', 'speedex' ) ),
+				403
+			);
+		}
+
+		$converter = Plugin::instance()->image_converter();
+		$format    = isset( $_POST['format'] ) ? sanitize_key( wp_unslash( $_POST['format'] ) ) : (string) $this->settings->get( 'image_convert_format', 'webp' );
+		if ( ! in_array( $format, array( 'webp', 'avif' ), true ) ) {
+			$format = 'webp';
+		}
+		$quality     = isset( $_POST['quality'] ) ? max( 60, min( 100, absint( wp_unslash( $_POST['quality'] ) ) ) ) : (int) $this->settings->get( 'image_convert_quality', 88 );
+		$skip_larger = isset( $_POST['skip_larger'] ) ? ( '1' === sanitize_text_field( wp_unslash( $_POST['skip_larger'] ) ) ) : (bool) $this->settings->get( 'image_convert_skip_larger', true );
+
+		$result = $converter->bulk_convert_batch( 20, 0, $format, $quality, $skip_larger );
+		if ( ! empty( $result['unsupported_format'] ) ) {
+			wp_send_json_error(
+				array(
+					'message'    => sprintf(
+						/* translators: %s: image format name (WEBP or AVIF). */
+						__( 'This server does not support %s encoding via GD or Imagick.', 'speedex' ),
+						strtoupper( $format )
+					),
+					'cacheStats' => $this->format_cache_stats_payload(),
+				)
+			);
+		}
+
+		$count     = isset( $result['converted_files'] ) ? (int) $result['converted_files'] : 0;
+		$processed = isset( $result['processed'] ) ? (int) $result['processed'] : 0;
+		$skipped   = isset( $result['skipped_larger'] ) ? (int) $result['skipped_larger'] : 0;
+		$failed    = isset( $result['failed'] ) ? (int) $result['failed'] : 0;
+
+		if ( 0 === $processed ) {
+			$message = __( 'All eligible JPG/PNG images are already converted or no JPG/PNG images were found.', 'speedex' );
+		} elseif ( 0 === $count && $skipped > 0 && 0 === $failed ) {
+			$message = sprintf(
+				/* translators: %d: number of skipped image files. */
+				__( 'No smaller files created (%d skipped as larger than original).', 'speedex' ),
+				$skipped
+			);
+		} else {
+			$message = sprintf(
+				/* translators: 1: converted count, 2: target format, 3: skipped count, 4: failed count. */
+				__( 'Converted %1$d file(s) to %2$s (skipped larger: %3$d, failed: %4$d).', 'speedex' ),
+				$count,
+				strtoupper( $format ),
+				$skipped,
+				$failed
+			);
+		}
+
+		wp_send_json_success(
+			array(
+				'message'    => $message,
+				'cacheStats' => $this->format_cache_stats_payload(),
+				'summary'    => $result,
+			)
+		);
+	}
+
+	/**
+	 * Handle instant AJAX database cleanup tasks without page reload.
+	 *
+	 * @return void
+	 */
+	public function handle_ajax_db_clean() {
+		check_ajax_referer( self::SAVE_NONCE_ACTION, 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error(
+				array( 'message' => __( 'You do not have permission to perform this action.', 'speedex' ) ),
+				403
+			);
+		}
+
+		global $wpdb;
+		$optimizer = new DatabaseOptimizer( $wpdb, $this->settings );
+		$task      = isset( $_POST['task'] ) ? sanitize_key( wp_unslash( $_POST['task'] ) ) : 'all';
+		$keep      = (int) $this->settings->get( 'db_keep_revisions', 0 );
+
+		if ( 'revisions' === $task ) {
+			$optimizer->clean_revisions( $keep );
+		} elseif ( 'auto_drafts' === $task ) {
+			$optimizer->clean_auto_drafts();
+		} elseif ( 'trashed_posts' === $task ) {
+			$optimizer->clean_trashed_posts();
+		} elseif ( 'spam_comments' === $task ) {
+			$optimizer->clean_spam_comments();
+		} elseif ( 'trashed_comments' === $task ) {
+			$optimizer->clean_trashed_comments();
+		} elseif ( 'expired_transients' === $task ) {
+			$optimizer->clean_expired_transients();
+		} elseif ( 'optimize' === $task ) {
+			$optimizer->optimize_tables();
+		} else {
+			$optimizer->clean_revisions( $keep );
+			$optimizer->clean_auto_drafts();
+			$optimizer->clean_trashed_posts();
+			$optimizer->clean_spam_comments();
+			$optimizer->clean_trashed_comments();
+			$optimizer->clean_expired_transients();
+			$optimizer->optimize_tables();
+		}
+
+		$db_counts = $optimizer->get_summary( $keep );
+
+		wp_send_json_success(
+			array(
+				'message'    => __( 'Database cleanup task completed.', 'speedex' ),
+				'dbCounts'   => $db_counts,
+				'cacheStats' => $this->format_cache_stats_payload(),
+			)
+		);
+	}
+
+	/**
+	 * Handle instant AJAX conversion of MyISAM tables to InnoDB without page reload.
+	 *
+	 * @return void
+	 */
+	public function handle_ajax_db_innodb() {
+		check_ajax_referer( self::SAVE_NONCE_ACTION, 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error(
+				array( 'message' => __( 'You do not have permission to perform this action.', 'speedex' ) ),
+				403
+			);
+		}
+
+		$confirmed = isset( $_POST['backup_confirmed'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['backup_confirmed'] ) );
+		if ( ! $confirmed ) {
+			wp_send_json_error(
+				array( 'message' => __( 'Please confirm that you have taken a SQL backup before converting tables to InnoDB.', 'speedex' ) )
+			);
+		}
+
+		global $wpdb;
+		$optimizer = new DatabaseOptimizer( $wpdb, $this->settings );
+		$target    = isset( $_POST['table_name'] ) ? sanitize_text_field( wp_unslash( $_POST['table_name'] ) ) : '__all__';
+
+		if ( '__all__' === $target ) {
+			$tables = array_column( $optimizer->get_myisam_tables(), 'name' );
+		} else {
+			$tables = array( $target );
+		}
+
+		$result    = $optimizer->convert_tables_to_innodb( $tables, true );
+		$remaining = $optimizer->get_myisam_tables();
+		$converted = isset( $result['converted'] ) && is_array( $result['converted'] ) ? $result['converted'] : array();
+
+		wp_send_json_success(
+			array(
+				'message'    => sprintf(
+					/* translators: %d: number of converted database tables. */
+					__( 'Converted %d table(s) to InnoDB.', 'speedex' ),
+					count( $converted )
+				),
+				'removed'    => $converted,
+				'remaining'  => count( $remaining ),
+				'cacheStats' => $this->format_cache_stats_payload(),
+			)
+		);
+	}
+
+	/**
+	 * Handle instant AJAX deletion of confirmed orphan tables without page reload.
+	 *
+	 * @return void
+	 */
+	public function handle_ajax_db_orphans() {
+		check_ajax_referer( self::SAVE_NONCE_ACTION, 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error(
+				array( 'message' => __( 'You do not have permission to perform this action.', 'speedex' ) ),
+				403
+			);
+		}
+
+		$confirmed = isset( $_POST['backup_confirmed'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['backup_confirmed'] ) );
+		if ( ! $confirmed ) {
+			wp_send_json_error(
+				array( 'message' => __( 'Please confirm that you have taken a SQL backup before deleting orphan tables.', 'speedex' ) )
+			);
+		}
+
+		global $wpdb;
+		$scanner = new \Speedex\Tools\OrphanTablesScanner( $wpdb );
+		$target  = isset( $_POST['orphan_table'] ) ? sanitize_text_field( wp_unslash( $_POST['orphan_table'] ) ) : '__selected__';
+		$tables  = array();
+
+		if ( '__selected__' === $target && isset( $_POST['orphan_tables'] ) && is_array( $_POST['orphan_tables'] ) ) {
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Validated strictly against OrphanTablesScanner allow-list.
+			$tables = array_map( 'sanitize_text_field', wp_unslash( $_POST['orphan_tables'] ) );
+		} elseif ( '__selected__' !== $target && '' !== $target ) {
+			$tables = array( $target );
+		}
+
+		if ( empty( $tables ) ) {
+			wp_send_json_error(
+				array( 'message' => __( 'Please select at least one orphan table to delete.', 'speedex' ) )
+			);
+		}
+
+		$result  = $scanner->drop_tables( $tables, true );
+		$dropped = isset( $result['dropped'] ) && is_array( $result['dropped'] ) ? $result['dropped'] : array();
+		$groups  = $scanner->scan();
+		$left    = isset( $groups['known_deleted'] ) ? count( $groups['known_deleted'] ) : 0;
+
+		wp_send_json_success(
+			array(
+				'message'    => sprintf(
+					/* translators: %d: number of deleted orphan tables. */
+					__( 'Deleted %d orphan table(s).', 'speedex' ),
+					count( $dropped )
+				),
+				'removed'    => $dropped,
+				'remaining'  => $left,
+				'cacheStats' => $this->format_cache_stats_payload(),
+			)
+		);
+	}
+
+	/**
+	 * Handle instant AJAX selective cache purge without page reload.
+	 *
+	 * @return void
+	 */
+	public function handle_ajax_selective_purge() {
+		check_ajax_referer( self::SAVE_NONCE_ACTION, 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error(
+				array( 'message' => __( 'You do not have permission to perform this action.', 'speedex' ) ),
+				403
+			);
+		}
+
+		$scope = isset( $_POST['scope'] ) ? sanitize_key( wp_unslash( $_POST['scope'] ) ) : 'all';
+		$cache = Plugin::instance()->page_cache();
+
+		if ( 'home' === $scope && function_exists( 'home_url' ) ) {
+			$cache->purge_url( home_url( '/' ) );
+		} elseif ( 'opcode' === $scope && function_exists( 'opcache_reset' ) ) {
+			opcache_reset(); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Triggered explicitly by admin.
+		} elseif ( 'list' === $scope && isset( $_POST['purge_items'] ) ) {
+			$type  = isset( $_POST['purge_by_type'] ) ? sanitize_key( wp_unslash( $_POST['purge_by_type'] ) ) : 'url';
+			$lines = preg_split( '/\r\n|\r|\n/', (string) sanitize_textarea_field( wp_unslash( $_POST['purge_items'] ) ) );
+			if ( is_array( $lines ) ) {
+				foreach ( $lines as $line ) {
+					$item = trim( $line );
+					if ( '' === $item ) {
+						continue;
+					}
+					if ( 'url' === $type ) {
+						$cache->purge_url( esc_url_raw( $item ) );
+					} elseif ( 'id' === $type && function_exists( 'get_permalink' ) ) {
+						$link = get_permalink( absint( $item ) );
+						if ( $link ) {
+							$cache->purge_url( $link );
+						}
+					} elseif ( 'category' === $type && function_exists( 'get_category_link' ) && function_exists( 'get_category_by_slug' ) ) {
+						$cat = get_category_by_slug( sanitize_title( $item ) );
+						if ( $cat && ! is_wp_error( $cat ) ) {
+							$cache->purge_url( get_category_link( $cat->term_id ) );
+						}
+					} elseif ( 'tag' === $type && function_exists( 'get_term_by' ) && function_exists( 'get_tag_link' ) ) {
+						$tag = get_term_by( 'slug', sanitize_title( $item ), 'post_tag' );
+						if ( $tag && ! is_wp_error( $tag ) ) {
+							$cache->purge_url( get_tag_link( $tag->term_id ) );
+						}
+					}
+				}
+			}
+		} else {
+			$cache->purge_all();
+		}
+
+		wp_send_json_success(
+			array(
+				'message'    => __( 'Cache purged successfully.', 'speedex' ),
+				'cacheStats' => $this->format_cache_stats_payload(),
+			)
+		);
+	}
+
+	/**
+	 * Handle instant AJAX JSON settings import without page reload.
+	 *
+	 * @return void
+	 */
+	public function handle_ajax_import_json() {
+		check_ajax_referer( self::SAVE_NONCE_ACTION, 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error(
+				array( 'message' => __( 'You do not have permission to perform this action.', 'speedex' ) ),
+				403
+			);
+		}
+
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Validated strictly as JSON and sanitized via Settings::sanitize().
+		$raw    = isset( $_POST['import_json'] ) ? wp_unslash( $_POST['import_json'] ) : '';
+		$result = ( new PresetsAndTransfer() )->import_json( $raw, $this->settings );
+
+		if ( null === $result ) {
+			wp_send_json_error(
+				array( 'message' => __( 'Invalid JSON payload. Nothing was changed.', 'speedex' ) )
+			);
+		}
+
+		wp_send_json_success(
+			array(
+				'message'    => __( 'Settings imported successfully.', 'speedex' ),
+				'cacheStats' => $this->format_cache_stats_payload(),
+			)
+		);
+	}
+
+	/**
+	 * Handle instant AJAX migration from another caching/optimization plugin without page reload.
+	 *
+	 * @return void
+	 */
+	public function handle_ajax_migrate_plugin() {
+		check_ajax_referer( self::SAVE_NONCE_ACTION, 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error(
+				array( 'message' => __( 'You do not have permission to perform this action.', 'speedex' ) ),
+				403
+			);
+		}
+
+		$source = isset( $_POST['source'] ) ? sanitize_key( wp_unslash( $_POST['source'] ) ) : '';
+		$result = ( new PresetsAndTransfer() )->import_from_plugin( $source, $this->settings );
+
+		if ( null === $result ) {
+			wp_send_json_error(
+				array( 'message' => __( 'No compatible settings were found for the selected plugin.', 'speedex' ) )
+			);
+		}
+
+		wp_send_json_success(
+			array(
+				'message'    => __( 'Compatible settings migrated successfully.', 'speedex' ),
+				'cacheStats' => $this->format_cache_stats_payload(),
+			)
+		);
+	}
+
+	/**
+	 * Handle instant AJAX preset or recommended profile application without page reload.
+	 *
+	 * @return void
+	 */
+	public function handle_ajax_apply_preset() {
+		check_ajax_referer( self::SAVE_NONCE_ACTION, 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error(
+				array( 'message' => __( 'You do not have permission to perform this action.', 'speedex' ) ),
+				403
+			);
+		}
+
+		$preset = isset( $_POST['preset'] ) ? sanitize_key( wp_unslash( $_POST['preset'] ) ) : '';
+
+		if ( 'recommended' === $preset ) {
+			$report = ( new SiteAnalyzer() )->analyze( $this->settings, true );
+			if ( ! empty( $report['recommendations'] ) && is_array( $report['recommendations'] ) ) {
+				$this->settings->update( $report['recommendations'] );
+			}
+		} else {
+			( new PresetsAndTransfer() )->apply_preset( $preset, $this->settings );
+		}
+
+		wp_send_json_success(
+			array(
+				'message'    => __( 'Optimization profile applied successfully.', 'speedex' ),
+				'cacheStats' => $this->format_cache_stats_payload(),
+			)
+		);
+	}
+
+	/**
+	 * Handle instant AJAX factory reset of Speedex settings without page reload.
+	 *
+	 * @return void
+	 */
+	public function handle_ajax_reset_settings() {
+		check_ajax_referer( self::SAVE_NONCE_ACTION, 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error(
+				array( 'message' => __( 'You do not have permission to perform this action.', 'speedex' ) ),
+				403
+			);
+		}
+
+		$confirmed = isset( $_POST['reset_confirmed'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['reset_confirmed'] ) );
+		if ( ! $confirmed ) {
+			wp_send_json_error(
+				array( 'message' => __( 'Please confirm the reset checkbox first.', 'speedex' ) )
+			);
+		}
+
+		$this->settings->update( Settings::defaults() );
+		if ( function_exists( 'delete_option' ) ) {
+			delete_option( SiteAnalyzer::RECOMMENDATION_OPTION );
+			delete_option( 'speedex_preload_queue' );
+		}
+		Plugin::instance()->page_cache()->purge_all();
+
+		wp_send_json_success(
+			array(
+				'message'    => __( 'All Speedex settings have been reset to defaults and the cache was purged.', 'speedex' ),
+				'cacheStats' => $this->format_cache_stats_payload(),
+			)
+		);
+	}
+
+	/**
+	 * Handle instant AJAX application of SiteAnalyzer recommendations without page reload.
+	 *
+	 * @return void
+	 */
+	public function handle_ajax_apply_recommendations() {
+		check_ajax_referer( self::SAVE_NONCE_ACTION, 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error(
+				array( 'message' => __( 'You do not have permission to perform this action.', 'speedex' ) ),
+				403
+			);
+		}
+
+		$recs = get_option( SiteAnalyzer::RECOMMENDATION_OPTION, array() );
+		if ( is_array( $recs ) && ! empty( $recs ) ) {
+			$this->settings->update( $recs );
+		}
+
+		wp_send_json_success(
+			array(
+				'message'    => __( 'Recommended settings applied successfully.', 'speedex' ),
+				'cacheStats' => $this->format_cache_stats_payload(),
+			)
+		);
+	}
+
+	/**
+	 * Handle instant AJAX deletion of ONLY Speedex-converted WebP/AVIF files.
+	 *
+	 * @return void
+	 */
+	public function handle_ajax_bulk_delete_images() {
+		check_ajax_referer( self::SAVE_NONCE_ACTION, 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error(
+				array( 'message' => __( 'You do not have permission to perform this action.', 'speedex' ) ),
+				403
+			);
+		}
+
+		$result = Plugin::instance()->image_converter()->bulk_delete_converted_batch( 50 );
+		$count  = isset( $result['deleted_files'] ) ? (int) $result['deleted_files'] : 0;
+
+		wp_send_json_success(
+			array(
+				'message'    => sprintf(
+					/* translators: %d: number of deleted converted files. */
+					__( 'Deleted %d Speedex-converted file(s). Original uploads were not touched.', 'speedex' ),
+					$count
+				),
+				'cacheStats' => $this->format_cache_stats_payload(),
 			)
 		);
 	}
@@ -612,17 +1228,29 @@ final class AdminPage {
 
 		wp_send_json_success(
 			array(
-				'summary'  => implode( "\n", $report['findings'] ),
-				'findings' => $report['findings'],
-				'advanced' => $report['advanced'],
-				'applyUrl'   => add_query_arg(
+				'summary'          => implode( "\n", $report['findings'] ),
+				'findings'         => $report['findings'],
+				'activeItems'      => isset( $report['active_items'] ) ? $report['active_items'] : array(),
+				'recommendedItems' => isset( $report['recommended_items'] ) ? $report['recommended_items'] : array(),
+				'stats'            => isset( $report['stats'] ) ? $report['stats'] : array(),
+				'advanced'         => $report['advanced'],
+				'labels'           => array(
+					'checked'         => __( 'Items Checked', 'speedex' ),
+					'active'          => __( 'Already Active', 'speedex' ),
+					'missing'         => __( 'Needs Enabling', 'speedex' ),
+					'activeHeading'   => __( 'Active Features & Optimal Settings', 'speedex' ),
+					'missingHeading'  => __( 'Recommended to Enable / Update', 'speedex' ),
+					'findingsHeading' => __( 'Environment & Live Scan Details', 'speedex' ),
+					'allGood'         => __( 'All checked optimizations are already active and matched to this site.', 'speedex' ),
+				),
+				'applyUrl'         => add_query_arg(
 					array(
 						'action'   => 'speedex_apply_recommendations',
 						'_wpnonce' => wp_create_nonce( self::IMPORT_NONCE_ACTION ),
 					),
 					admin_url( 'admin-post.php' )
 				),
-				'applyLabel' => __( 'Apply Recommendations', 'speedex' ),
+				'applyLabel'       => __( 'Apply Recommendations', 'speedex' ),
 			)
 		);
 	}
@@ -665,7 +1293,7 @@ final class AdminPage {
 			array(
 				'page'               => self::MENU_SLUG,
 				'speedex_img_action' => 'convert',
-				'speedex_img_count'  => isset( $summary['converted'] ) ? (int) $summary['converted'] : 0,
+				'speedex_img_count'  => isset( $summary['converted_files'] ) ? (int) $summary['converted_files'] : 0,
 			),
 			admin_url( 'admin.php' )
 		);
@@ -968,7 +1596,7 @@ final class AdminPage {
 
 		$confirmed = isset( $_POST['backup_confirmed'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['backup_confirmed'] ) );
 		if ( ! $confirmed ) {
-			wp_safe_redirect( admin_url( 'admin.php?page=' . self::MENU_SLUG . '#tab=database' ) );
+			wp_safe_redirect( admin_url( 'admin.php?page=' . self::MENU_SLUG . '&speedex_innodb=confirm#tab=database&subtab=db-innodb' ) );
 			exit;
 		}
 
@@ -984,7 +1612,7 @@ final class AdminPage {
 
 		$optimizer->convert_tables_to_innodb( $tables, true );
 
-		wp_safe_redirect( admin_url( 'admin.php?page=' . self::MENU_SLUG . '&speedex_innodb=1#tab=database' ) );
+		wp_safe_redirect( admin_url( 'admin.php?page=' . self::MENU_SLUG . '&speedex_innodb=1#tab=database&subtab=db-innodb' ) );
 		exit;
 	}
 
@@ -1002,7 +1630,7 @@ final class AdminPage {
 
 		$confirmed = isset( $_POST['backup_confirmed'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['backup_confirmed'] ) );
 		if ( ! $confirmed ) {
-			wp_safe_redirect( admin_url( 'admin.php?page=' . self::MENU_SLUG . '#tab=database' ) );
+			wp_safe_redirect( admin_url( 'admin.php?page=' . self::MENU_SLUG . '&speedex_orphans=confirm#tab=database&subtab=db-orphans' ) );
 			exit;
 		}
 
@@ -1022,7 +1650,7 @@ final class AdminPage {
 			$scanner->drop_tables( $tables, true );
 		}
 
-		wp_safe_redirect( admin_url( 'admin.php?page=' . self::MENU_SLUG . '&speedex_orphans=1#tab=database' ) );
+		wp_safe_redirect( admin_url( 'admin.php?page=' . self::MENU_SLUG . '&speedex_orphans=1#tab=database&subtab=db-orphans' ) );
 		exit;
 	}
 
@@ -1152,6 +1780,20 @@ final class AdminPage {
 			}
 		}
 
+		// Count JPEG/PNG attachments already converted by Speedex so live stats reflect conversions immediately.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Lightweight single-pass meta count for admin dashboard.
+		$converted_cnt = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(DISTINCT post_id) FROM {$wpdb->postmeta} WHERE meta_key = %s",
+				\Speedex\Media\ImageConverter::META_KEY
+			)
+		);
+		if ( $converted_cnt > 0 ) {
+			$applied                  = min( $counts['needs_convert'], $converted_cnt );
+			$counts['needs_convert'] -= $applied;
+			$counts['modern_format'] += $applied;
+		}
+
 		return $counts;
 	}
 
@@ -1255,59 +1897,77 @@ final class AdminPage {
 		$img_count = isset( $_GET['speedex_img_count'] ) ? absint( $_GET['speedex_img_count'] ) : 0;
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only status flag after redirect.
 		$reset_done = isset( $_GET['speedex_reset'] ) && '1' === sanitize_text_field( wp_unslash( $_GET['speedex_reset'] ) );
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only status flag after redirect.
+		$migrated_flag = isset( $_GET['speedex_migrated'] ) ? sanitize_key( wp_unslash( $_GET['speedex_migrated'] ) ) : '';
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only status flag after redirect.
+		$imported_flag = isset( $_GET['speedex_imported'] ) ? sanitize_key( wp_unslash( $_GET['speedex_imported'] ) ) : '';
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only status flag after redirect.
+		$db_clean_done = isset( $_GET['speedex_db_clean'] ) && '1' === sanitize_text_field( wp_unslash( $_GET['speedex_db_clean'] ) );
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only status flag after redirect.
+		$innodb_flag = isset( $_GET['speedex_innodb'] ) ? sanitize_key( wp_unslash( $_GET['speedex_innodb'] ) ) : '';
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only status flag after redirect.
+		$orphans_flag = isset( $_GET['speedex_orphans'] ) ? sanitize_key( wp_unslash( $_GET['speedex_orphans'] ) ) : '';
+
+		$toast_message = '';
+		$toast_error   = false;
+		if ( $reset_done ) {
+			$toast_message = __( 'All Speedex settings have been reset to defaults and the cache has been purged.', 'speedex' );
+		} elseif ( $purged ) {
+			$toast_message = __( 'Speedex page cache purged.', 'speedex' );
+		} elseif ( $preloaded ) {
+			$toast_message = __( 'Cache preload scheduled in the background.', 'speedex' );
+		} elseif ( '' !== $preset_applied ) {
+			$toast_message = __( 'Optimization preset applied.', 'speedex' );
+		} elseif ( '1' === $migrated_flag ) {
+			$toast_message = __( 'Settings imported successfully into Speedex.', 'speedex' );
+		} elseif ( '0' === $migrated_flag ) {
+			$toast_message = __( 'No compatible settings were found to import.', 'speedex' );
+			$toast_error   = true;
+		} elseif ( '1' === $imported_flag ) {
+			$toast_message = __( 'JSON settings imported successfully.', 'speedex' );
+		} elseif ( '0' === $imported_flag ) {
+			$toast_message = __( 'Invalid JSON settings payload.', 'speedex' );
+			$toast_error   = true;
+		} elseif ( $db_clean_done ) {
+			$toast_message = __( 'Database cleanup completed.', 'speedex' );
+		} elseif ( '1' === $innodb_flag ) {
+			$toast_message = __( 'InnoDB conversion completed.', 'speedex' );
+		} elseif ( 'confirm' === $innodb_flag ) {
+			$toast_message = __( 'Please confirm you have taken a backup before converting tables.', 'speedex' );
+			$toast_error   = true;
+		} elseif ( '1' === $orphans_flag ) {
+			$toast_message = __( 'Selected orphan tables removed.', 'speedex' );
+		} elseif ( 'confirm' === $orphans_flag ) {
+			$toast_message = __( 'Please confirm you have taken a backup before deleting tables.', 'speedex' );
+			$toast_error   = true;
+		} elseif ( 'convert' === $img_action ) {
+			$toast_message = sprintf(
+				/* translators: %d: number of converted files. */
+				__( 'Converted %d image file(s) in this batch.', 'speedex' ),
+				$img_count
+			);
+		} elseif ( 'delete' === $img_action ) {
+			$toast_message = sprintf(
+				/* translators: %d: number of deleted converted files. */
+				__( 'Deleted %d Speedex-converted file(s). Original uploads were not touched.', 'speedex' ),
+				$img_count
+			);
+		}
 		?>
 		<div class="wrap speedex-wrap">
 			<!-- Hidden screen-reader H1 ensures WordPress places all admin_notices ABOVE our header card -->
 			<h1 class="screen-reader-text"><?php esc_html_e( 'Speedex Settings', 'speedex' ); ?></h1>
 
-			<?php if ( $reset_done ) : ?>
-				<div class="notice notice-success is-dismissible" role="status">
-					<p><?php esc_html_e( 'All Speedex settings have been reset to defaults and the cache has been purged.', 'speedex' ); ?></p>
-				</div>
-			<?php endif; ?>
-
-			<?php if ( $purged ) : ?>
-				<div class="notice notice-success is-dismissible" role="status">
-					<p><?php esc_html_e( 'Speedex page cache purged.', 'speedex' ); ?></p>
-				</div>
-			<?php endif; ?>
-			<?php if ( $preloaded ) : ?>
-				<div class="notice notice-success is-dismissible" role="status">
-					<p><?php esc_html_e( 'Cache preload scheduled in the background.', 'speedex' ); ?></p>
-				</div>
-			<?php endif; ?>
-			<?php if ( '' !== $preset_applied ) : ?>
-				<div class="notice notice-success is-dismissible" role="status">
-					<p><?php esc_html_e( 'Optimization preset applied.', 'speedex' ); ?></p>
-				</div>
-			<?php endif; ?>
-			<?php if ( 'convert' === $img_action ) : ?>
-				<div class="notice notice-success is-dismissible" role="status">
-					<p>
-						<?php
-						echo esc_html(
-							sprintf(
-								/* translators: %d: number of converted files. */
-								__( 'Converted %d image file(s) in this batch.', 'speedex' ),
-								$img_count
-							)
-						);
-						?>
-					</p>
-				</div>
-			<?php elseif ( 'delete' === $img_action ) : ?>
-				<div class="notice notice-success is-dismissible" role="status">
-					<p>
-						<?php
-						echo esc_html(
-							sprintf(
-								/* translators: %d: number of deleted converted files. */
-								__( 'Deleted %d Speedex-converted file(s). Original uploads were not touched.', 'speedex' ),
-								$img_count
-							)
-						);
-						?>
-					</p>
+			<?php if ( '' !== $toast_message ) : ?>
+				<div id="speedex-toast-container" class="speedex-toast-container" aria-live="polite">
+					<div class="speedex-toast<?php echo $toast_error ? ' is-error' : ''; ?>" role="status">
+						<div class="speedex-toast-body">
+							<span class="speedex-toast-icon" aria-hidden="true"><?php echo $toast_error ? '!' : '&#10003;'; ?></span>
+							<span class="speedex-toast-text"><?php echo esc_html( $toast_message ); ?></span>
+							<button type="button" class="speedex-toast-close" aria-label="<?php esc_attr_e( 'Close', 'speedex' ); ?>">&times;</button>
+						</div>
+						<div class="speedex-toast-progress" aria-hidden="true"></div>
+					</div>
 				</div>
 			<?php endif; ?>
 
@@ -1387,7 +2047,14 @@ final class AdminPage {
 									<span><?php esc_html_e( 'Advanced page analysis (fetch homepage & auto-fill exclusions based on Core Web Vitals)', 'speedex' ); ?></span>
 								</label>
 								<div class="speedex-card-actions">
-									<button id="speedex-check-site-btn" type="button" class="speedex-btn speedex-btn-primary">
+									<button
+										id="speedex-check-site-btn"
+										type="button"
+										class="speedex-btn speedex-btn-primary"
+										data-idle-text="<?php esc_attr_e( 'Check Site', 'speedex' ); ?>"
+										data-loading-text="<?php esc_attr_e( 'Checking site...', 'speedex' ); ?>"
+										data-done-text="<?php esc_attr_e( 'Re-check Site', 'speedex' ); ?>"
+									>
 										<?php echo $this->get_icon( 'cache' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG icon. ?>
 										<span><?php esc_html_e( 'Check Site', 'speedex' ); ?></span>
 									</button>
@@ -1403,41 +2070,43 @@ final class AdminPage {
 								</div>
 								<p class="speedex-card-desc">
 									<?php esc_html_e( 'Live summary of pages and compressed files currently stored by Speedex.', 'speedex' ); ?>
+									<br>
+									<small><?php esc_html_e( 'Live stats refresh automatically every 10 seconds while this tab is open.', 'speedex' ); ?></small>
 								</p>
 								<div class="speedex-metrics-grid">
 									<div class="speedex-metric-tile">
 										<span class="speedex-metric-label"><?php esc_html_e( 'Cached Files', 'speedex' ); ?></span>
-										<span class="speedex-metric-value"><?php echo esc_html( number_format_i18n( (int) $cache['files'] ) ); ?></span>
+										<span id="speedex-stat-files" class="speedex-metric-value"><?php echo esc_html( number_format_i18n( (int) $cache['files'] ) ); ?></span>
 									</div>
 									<div class="speedex-metric-tile">
 										<span class="speedex-metric-label"><?php esc_html_e( 'Cache Size', 'speedex' ); ?></span>
-										<span class="speedex-metric-value"><?php echo esc_html( $size_display ); ?></span>
+										<span id="speedex-stat-size" class="speedex-metric-value"><?php echo esc_html( $size_display ); ?></span>
 									</div>
 									<div class="speedex-metric-tile">
 										<span class="speedex-metric-label"><?php esc_html_e( 'Last Modified', 'speedex' ); ?></span>
-										<span class="speedex-metric-value"><?php echo esc_html( $last_modified ); ?></span>
+										<span id="speedex-stat-modified" class="speedex-metric-value"><?php echo esc_html( $last_modified ); ?></span>
 									</div>
 									<div class="speedex-metric-tile">
 										<span class="speedex-metric-label"><?php esc_html_e( 'In Preload Queue', 'speedex' ); ?></span>
-										<span class="speedex-metric-value"><?php echo esc_html( number_format_i18n( (int) $cache['queue_count'] ) ); ?></span>
+										<span id="speedex-stat-queue" class="speedex-metric-value"><?php echo esc_html( number_format_i18n( (int) $cache['queue_count'] ) ); ?></span>
 									</div>
 								</div>
 								<div class="speedex-metrics-grid" style="margin-top: 10px;">
 									<button type="button" class="speedex-metric-tile speedex-feature-pill" style="display:block;text-align:start;" data-target-tab="media" data-target-subtab="media-convert">
 										<span class="speedex-metric-label"><?php esc_html_e( 'Images needing WebP/AVIF', 'speedex' ); ?></span>
-										<span class="speedex-metric-value"><?php echo esc_html( number_format_i18n( (int) $media_counts['needs_convert'] ) ); ?></span>
+										<span id="speedex-stat-needs-convert" class="speedex-metric-value"><?php echo esc_html( number_format_i18n( (int) $media_counts['needs_convert'] ) ); ?></span>
 									</button>
 									<button type="button" class="speedex-metric-tile speedex-feature-pill" style="display:block;text-align:start;" data-target-tab="media" data-target-subtab="media-convert">
 										<span class="speedex-metric-label"><?php esc_html_e( 'WebP / AVIF Images', 'speedex' ); ?></span>
-										<span class="speedex-metric-value"><?php echo esc_html( number_format_i18n( (int) $media_counts['modern_format'] ) ); ?></span>
+										<span id="speedex-stat-modern-format" class="speedex-metric-value"><?php echo esc_html( number_format_i18n( (int) $media_counts['modern_format'] ) ); ?></span>
 									</button>
 									<button type="button" class="speedex-metric-tile speedex-feature-pill" style="display:block;text-align:start;" data-target-tab="database" data-target-subtab="db-innodb">
 										<span class="speedex-metric-label"><?php esc_html_e( 'MyISAM Tables (InnoDB)', 'speedex' ); ?></span>
-										<span class="speedex-metric-value"><?php echo esc_html( number_format_i18n( (int) $myisam_count ) ); ?></span>
+										<span id="speedex-stat-myisam" class="speedex-metric-value"><?php echo esc_html( number_format_i18n( (int) $myisam_count ) ); ?></span>
 									</button>
 									<button type="button" class="speedex-metric-tile speedex-feature-pill" style="display:block;text-align:start;" data-target-tab="database" data-target-subtab="db-orphans">
 										<span class="speedex-metric-label"><?php esc_html_e( 'Orphan Tables', 'speedex' ); ?></span>
-										<span class="speedex-metric-value"><?php echo esc_html( number_format_i18n( (int) $orphan_count ) ); ?></span>
+										<span id="speedex-stat-orphans" class="speedex-metric-value"><?php echo esc_html( number_format_i18n( (int) $orphan_count ) ); ?></span>
 									</button>
 								</div>
 							</div>
@@ -1665,11 +2334,11 @@ final class AdminPage {
 											<div class="speedex-metrics-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 14px;">
 												<div class="speedex-metric-tile">
 													<span class="speedex-metric-label"><?php esc_html_e( 'Images needing WebP/AVIF', 'speedex' ); ?></span>
-													<span class="speedex-metric-value"><?php echo esc_html( number_format_i18n( (int) $media_counts['needs_convert'] ) ); ?></span>
+													<span id="speedex-media-stat-needs" class="speedex-metric-value"><?php echo esc_html( number_format_i18n( (int) $media_counts['needs_convert'] ) ); ?></span>
 												</div>
 												<div class="speedex-metric-tile">
 													<span class="speedex-metric-label"><?php esc_html_e( 'WebP / AVIF Images', 'speedex' ); ?></span>
-													<span class="speedex-metric-value"><?php echo esc_html( number_format_i18n( (int) $media_counts['modern_format'] ) ); ?></span>
+													<span id="speedex-media-stat-modern" class="speedex-metric-value"><?php echo esc_html( number_format_i18n( (int) $media_counts['modern_format'] ) ); ?></span>
 												</div>
 											</div>
 											<?php
@@ -1690,11 +2359,11 @@ final class AdminPage {
 											$delete_batch_url  = wp_nonce_url( admin_url( 'admin-post.php?action=speedex_bulk_delete_images' ), self::IMPORT_NONCE_ACTION );
 											?>
 											<div class="speedex-card-actions" style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--sx-border);">
-												<a class="speedex-btn speedex-btn-primary" href="<?php echo esc_url( $convert_batch_url ); ?>">
+												<a id="speedex-convert-images-btn" class="speedex-btn speedex-btn-primary" href="<?php echo esc_url( $convert_batch_url ); ?>">
 													<?php echo $this->get_icon( 'convert' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG icon. ?>
 													<span><?php esc_html_e( 'Convert Existing Images (Batch of 20)', 'speedex' ); ?></span>
 												</a>
-												<a class="speedex-btn" href="<?php echo esc_url( $delete_batch_url ); ?>">
+												<a id="speedex-delete-images-btn" class="speedex-btn" href="<?php echo esc_url( $delete_batch_url ); ?>">
 													<?php echo $this->get_icon( 'clean' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG icon. ?>
 													<span><?php esc_html_e( 'Delete Speedex-Converted Files', 'speedex' ); ?></span>
 												</a>
@@ -1830,7 +2499,7 @@ final class AdminPage {
 											<div class="speedex-metrics-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 14px;">
 												<div class="speedex-metric-tile">
 													<span class="speedex-metric-label"><?php esc_html_e( 'MyISAM Tables (InnoDB)', 'speedex' ); ?></span>
-													<span class="speedex-metric-value"><?php echo esc_html( number_format_i18n( count( $myisam_tables ) ) ); ?></span>
+													<span id="speedex-innodb-stat-count" class="speedex-metric-value"><?php echo esc_html( number_format_i18n( count( $myisam_tables ) ) ); ?></span>
 												</div>
 												<div class="speedex-metric-tile">
 													<span class="speedex-metric-label"><?php esc_html_e( 'InnoDB Support', 'speedex' ); ?></span>
@@ -1843,45 +2512,41 @@ final class AdminPage {
 											<?php if ( empty( $myisam_tables ) ) : ?>
 												<p class="speedex-card-desc"><?php esc_html_e( 'All WordPress tables are already using InnoDB.', 'speedex' ); ?></p>
 											<?php else : ?>
-												<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-													<?php wp_nonce_field( self::DB_INNODB_NONCE_ACTION ); ?>
-													<input type="hidden" name="action" value="speedex_db_innodb">
-													<label class="speedex-confirm-label">
-														<input type="checkbox" name="backup_confirmed" value="1" class="speedex-backup-confirm-check" data-controls-btn="speedex-innodb-all-btn">
-														<span><?php esc_html_e( 'I have taken a backup and I am sure I want to perform this action.', 'speedex' ); ?></span>
-													</label>
-													<p>
-														<button id="speedex-innodb-all-btn" type="submit" name="table_name" value="__all__" class="speedex-btn speedex-btn-primary" disabled>
-															<?php esc_html_e( 'Convert All to InnoDB', 'speedex' ); ?>
-														</button>
-													</p>
-													<div class="speedex-table-wrap">
-													<table class="speedex-table-list">
-														<thead>
+												<label class="speedex-confirm-label">
+													<input form="speedex-db-innodb-form" type="checkbox" name="backup_confirmed" value="1" class="speedex-backup-confirm-check" data-controls-btn="speedex-innodb-all-btn" data-controls-selector=".speedex-innodb-btn">
+													<span><?php esc_html_e( 'I have taken a backup and I am sure I want to perform this action.', 'speedex' ); ?></span>
+												</label>
+												<p>
+													<button form="speedex-db-innodb-form" id="speedex-innodb-all-btn" type="submit" name="table_name" value="__all__" class="speedex-btn speedex-btn-primary" disabled>
+														<?php esc_html_e( 'Convert All to InnoDB', 'speedex' ); ?>
+													</button>
+												</p>
+												<div class="speedex-table-wrap">
+												<table class="speedex-table-list">
+													<thead>
+														<tr>
+															<th><?php esc_html_e( 'Table', 'speedex' ); ?></th>
+															<th><?php esc_html_e( 'Rows', 'speedex' ); ?></th>
+															<th><?php esc_html_e( 'Size', 'speedex' ); ?></th>
+															<th><?php esc_html_e( 'Action', 'speedex' ); ?></th>
+														</tr>
+													</thead>
+													<tbody>
+														<?php foreach ( $myisam_tables as $tbl ) : ?>
 															<tr>
-																<th><?php esc_html_e( 'Table', 'speedex' ); ?></th>
-																<th><?php esc_html_e( 'Rows', 'speedex' ); ?></th>
-																<th><?php esc_html_e( 'Size', 'speedex' ); ?></th>
-																<th><?php esc_html_e( 'Action', 'speedex' ); ?></th>
+																<td><code><?php echo esc_html( $tbl['name'] ); ?></code></td>
+																<td><?php echo esc_html( number_format_i18n( (int) $tbl['rows'] ) ); ?></td>
+																<td><?php echo esc_html( size_format( (int) $tbl['size_bytes'], 1 ) ); ?></td>
+																<td>
+																	<button form="speedex-db-innodb-form" type="submit" name="table_name" value="<?php echo esc_attr( $tbl['name'] ); ?>" class="speedex-btn speedex-innodb-btn" disabled>
+																		<?php esc_html_e( 'Convert', 'speedex' ); ?>
+																	</button>
+																</td>
 															</tr>
-														</thead>
-														<tbody>
-															<?php foreach ( $myisam_tables as $tbl ) : ?>
-																<tr>
-																	<td><code><?php echo esc_html( $tbl['name'] ); ?></code></td>
-																	<td><?php echo esc_html( number_format_i18n( (int) $tbl['rows'] ) ); ?></td>
-																	<td><?php echo esc_html( size_format( (int) $tbl['size_bytes'], 1 ) ); ?></td>
-																	<td>
-																		<button type="submit" name="table_name" value="<?php echo esc_attr( $tbl['name'] ); ?>" class="speedex-btn">
-																			<?php esc_html_e( 'Convert', 'speedex' ); ?>
-																		</button>
-																	</td>
-																</tr>
-															<?php endforeach; ?>
-														</tbody>
-													</table>
-													</div>
-												</form>
+														<?php endforeach; ?>
+													</tbody>
+												</table>
+												</div>
 											<?php endif; ?>
 										</div>
 										<div class="speedex-subpanel" data-subtab="db-orphans" hidden>
@@ -1892,7 +2557,7 @@ final class AdminPage {
 											<div class="speedex-metrics-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 14px;">
 												<div class="speedex-metric-tile">
 													<span class="speedex-metric-label"><?php esc_html_e( 'Known Deleted Plugins', 'speedex' ); ?></span>
-													<span class="speedex-metric-value"><?php echo esc_html( number_format_i18n( count( $known_orphans ) ) ); ?></span>
+													<span id="speedex-orphan-stat-count" class="speedex-metric-value"><?php echo esc_html( number_format_i18n( count( $known_orphans ) ) ); ?></span>
 												</div>
 												<div class="speedex-metric-tile">
 													<span class="speedex-metric-label"><?php esc_html_e( 'Unrecognized Custom Tables', 'speedex' ); ?></span>
@@ -1906,15 +2571,13 @@ final class AdminPage {
 											<?php if ( empty( $known_orphans ) ) : ?>
 												<p class="speedex-card-desc" style="margin-top: 12px;" data-show-when="db_orphan_scan_enabled"><?php esc_html_e( 'No confirmed deleted-plugin tables detected.', 'speedex' ); ?></p>
 											<?php else : ?>
-												<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" data-show-when="db_orphan_scan_enabled">
-													<?php wp_nonce_field( self::DB_INNODB_NONCE_ACTION ); ?>
-													<input type="hidden" name="action" value="speedex_db_orphans">
+												<div data-show-when="db_orphan_scan_enabled">
 													<label class="speedex-confirm-label">
-														<input type="checkbox" name="backup_confirmed" value="1" class="speedex-backup-confirm-check" data-controls-btn="speedex-orphan-btn">
+														<input form="speedex-db-orphans-form" type="checkbox" name="backup_confirmed" value="1" class="speedex-backup-confirm-check" data-controls-btn="speedex-orphan-btn" data-controls-selector=".speedex-orphan-btn">
 														<span><?php esc_html_e( 'I have taken a backup and I am sure I want to perform this action.', 'speedex' ); ?></span>
 													</label>
 													<p>
-														<button id="speedex-orphan-btn" type="submit" name="orphan_table" value="__selected__" class="speedex-btn" disabled><?php esc_html_e( 'Delete Selected Orphan Tables', 'speedex' ); ?></button>
+														<button form="speedex-db-orphans-form" id="speedex-orphan-btn" type="submit" name="orphan_table" value="__selected__" class="speedex-btn" disabled><?php esc_html_e( 'Delete Selected Orphan Tables', 'speedex' ); ?></button>
 													</p>
 													<div class="speedex-table-wrap">
 														<table class="speedex-table-list">
@@ -1930,12 +2593,12 @@ final class AdminPage {
 															<tbody>
 																<?php foreach ( $known_orphans as $o_tbl ) : ?>
 																	<tr>
-																		<td><input type="checkbox" name="orphan_tables[]" value="<?php echo esc_attr( $o_tbl['name'] ); ?>"></td>
+																		<td><input form="speedex-db-orphans-form" type="checkbox" name="orphan_tables[]" value="<?php echo esc_attr( $o_tbl['name'] ); ?>"></td>
 																		<td><code><?php echo esc_html( $o_tbl['name'] ); ?></code></td>
 																		<td><?php echo esc_html( number_format_i18n( (int) $o_tbl['rows'] ) ); ?></td>
 																		<td><?php echo esc_html( size_format( (int) $o_tbl['size_bytes'], 1 ) ); ?></td>
 																		<td>
-																			<button type="submit" name="orphan_table" value="<?php echo esc_attr( $o_tbl['name'] ); ?>" class="speedex-btn">
+																			<button form="speedex-db-orphans-form" type="submit" name="orphan_table" value="<?php echo esc_attr( $o_tbl['name'] ); ?>" class="speedex-btn speedex-orphan-btn" disabled>
 																				<?php esc_html_e( 'Delete', 'speedex' ); ?>
 																			</button>
 																		</td>
@@ -1944,7 +2607,7 @@ final class AdminPage {
 															</tbody>
 														</table>
 													</div>
-												</form>
+												</div>
 											<?php endif; ?>
 											<?php if ( ! empty( $unknown_orphans ) ) : ?>
 												<div data-show-when="db_orphan_scan_enabled" style="margin-top: 18px;">
@@ -2317,11 +2980,11 @@ final class AdminPage {
 						</div>
 
 						<div class="speedex-sidebar-actions-row">
-							<a class="speedex-btn" href="<?php echo esc_url( $preload_url ); ?>">
+							<a id="speedex-preload-btn" class="speedex-btn" href="<?php echo esc_url( $preload_url ); ?>">
 								<?php echo $this->get_icon( 'refresh' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG icon. ?>
 								<span><?php esc_html_e( 'Preload Now', 'speedex' ); ?></span>
 							</a>
-							<a class="speedex-btn" href="<?php echo esc_url( $purge_url ); ?>">
+							<a id="speedex-purge-btn" class="speedex-btn" href="<?php echo esc_url( $purge_url ); ?>">
 								<?php echo $this->get_icon( 'clean' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG icon. ?>
 								<span><?php esc_html_e( 'Purge Cache', 'speedex' ); ?></span>
 							</a>
@@ -2349,6 +3012,14 @@ final class AdminPage {
 			<form id="speedex-reset-settings-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" hidden>
 				<?php wp_nonce_field( self::IMPORT_NONCE_ACTION ); ?>
 				<input type="hidden" name="action" value="speedex_reset_settings">
+			</form>
+			<form id="speedex-db-innodb-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" hidden>
+				<?php wp_nonce_field( self::DB_INNODB_NONCE_ACTION ); ?>
+				<input type="hidden" name="action" value="speedex_db_innodb">
+			</form>
+			<form id="speedex-db-orphans-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" hidden>
+				<?php wp_nonce_field( self::DB_INNODB_NONCE_ACTION ); ?>
+				<input type="hidden" name="action" value="speedex_db_orphans">
 			</form>
 		</div>
 		<?php

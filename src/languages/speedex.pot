@@ -1850,3 +1850,176 @@ msgstr ""
 #: includes/Admin/AdminPage.php
 msgid "Unload store styles and scripts outside shop, product, cart, checkout, and account pages."
 msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Settings imported successfully into Speedex."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "No compatible settings were found to import."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "JSON settings imported successfully."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Invalid JSON settings payload."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Database cleanup completed."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "InnoDB conversion completed."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Selected orphan tables removed."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Close"
+msgstr ""
+
+#: includes/Admin/ConflictNotice.php
+msgid "Deactivate & Import %s Settings"
+msgstr ""
+
+#: includes/Admin/ConflictNotice.php
+msgid "Dismiss"
+msgstr ""
+
+#: includes/Admin/ConflictNotice.php
+msgid "%s is installed (inactive) with saved settings. You can import its compatible settings into Speedex."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Please confirm you have taken a backup before converting tables."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Please confirm you have taken a backup before deleting tables."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Live stats refresh automatically every 10 seconds while this tab is open."
+msgstr ""
+
+msgid "This server does not support %s encoding via GD or Imagick."
+msgstr ""
+
+msgid "All eligible JPG/PNG images are already converted or no JPG/PNG images were found."
+msgstr ""
+
+msgid "No smaller files created (%d skipped as larger than original)."
+msgstr ""
+
+msgid "Converted %1$d file(s) to %2$s (skipped larger: %3$d, failed: %4$d)."
+msgstr ""
+
+msgid "Database cleanup task completed."
+msgstr ""
+
+msgid "Please confirm that you have taken a SQL backup before converting tables to InnoDB."
+msgstr ""
+
+msgid "Converted %d table(s) to InnoDB."
+msgstr ""
+
+msgid "Please confirm that you have taken a SQL backup before deleting orphan tables."
+msgstr ""
+
+msgid "Please select at least one orphan table to delete."
+msgstr ""
+
+msgid "Deleted %d orphan table(s)."
+msgstr ""
+
+msgid "Cache purged successfully."
+msgstr ""
+
+msgid "Invalid JSON payload. Nothing was changed."
+msgstr ""
+
+msgid "Settings imported successfully."
+msgstr ""
+
+msgid "No compatible settings were found for the selected plugin."
+msgstr ""
+
+msgid "Compatible settings migrated successfully."
+msgstr ""
+
+msgid "Optimization profile applied successfully."
+msgstr ""
+
+msgid "Please confirm the reset checkbox first."
+msgstr ""
+
+msgid "All Speedex settings have been reset to defaults and the cache was purged."
+msgstr ""
+
+msgid "Recommended settings applied successfully."
+msgstr ""
+
+msgid "Items Checked"
+msgstr ""
+
+msgid "Already Active"
+msgstr ""
+
+msgid "Needs Enabling"
+msgstr ""
+
+msgid "Active Features & Optimal Settings"
+msgstr ""
+
+msgid "Recommended to Enable / Update"
+msgstr ""
+
+msgid "Environment & Live Scan Details"
+msgstr ""
+
+msgid "All checked optimizations are already active and matched to this site."
+msgstr ""
+
+msgid "Checking site..."
+msgstr ""
+
+msgid "Re-check Site"
+msgstr ""
+
+msgid "WooCommerce detected — unload shop assets outside shop pages."
+msgstr ""
+
+msgid "WooCommerce detected — disable cart fragments on non-cart pages."
+msgstr ""
+
+msgid "WooCommerce detected — store-specific asset rules included."
+msgstr ""
+
+msgid "Image encoding support: WebP (%1$s) | AVIF (%2$s)"
+msgstr ""
+
+msgid "Supported"
+msgstr ""
+
+msgid "Enabled"
+msgstr ""
+
+msgid "Disabled"
+msgstr ""
+
+msgid "Heartbeat (Dashboard)"
+msgstr ""
+
+msgid "Heartbeat (Frontend)"
+msgstr ""
+
+msgid "Defer JavaScript Exclusions"
+msgstr ""
+
+msgid "Delay JavaScript Exclusions"
+msgstr ""

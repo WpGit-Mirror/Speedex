@@ -38,36 +38,52 @@ final class SiteAnalyzer {
 		$oc              = ( new ObjectCacheStatus( $server_detector ) )->get_report();
 		$conflicts       = ( new ConflictNotice() )->detect_conflicts();
 
-		$findings        = array();
+		$server_mode = in_array( $env['server_key'], array( 'litespeed', 'apache', 'nginx' ), true ) ? $env['server_key'] : 'auto';
+		$findings    = array();
+		$reasons     = array();
+
+		// Core baseline settings tailored to the detected web server.
 		$recommendations = array(
-			'page_cache'             => true,
-			'server_mode'            => in_array( $env['server_key'], array( 'litespeed', 'apache', 'nginx' ), true ) ? $env['server_key'] : 'auto',
-			'browser_cache'          => true,
-			'compression'            => true,
-			'cache_mobile'           => true,
-			'cache_preload'          => true,
-			'minify_html'            => true,
-			'minify_css'             => true,
-			'minify_js'              => true,
-			'defer_js'               => true,
-			'lazy_load_images'       => true,
-			'lazy_load_iframes'      => true,
-			'youtube_facade'         => true,
-			'perf_hints'             => true,
+			'page_cache'                 => true,
+			'server_mode'                => $server_mode,
+			'browser_cache'              => true,
+			'compression'                => true,
+			'cache_mobile'               => true,
+			'cache_preload'              => true,
+			'minify_html'                => true,
+			'minify_css'                 => true,
+			'minify_js'                  => true,
+			'defer_js'                   => true,
+			'lazy_load_images'           => true,
+			'lazy_load_iframes'          => true,
+			'perf_hints'                 => true,
 			'add_missing_dimensions'     => true,
 			'font_display_swap'          => true,
 			'font_display_swap_external' => true,
 			'remove_unused_preconnect'   => true,
 			'disable_emojis'             => true,
-			'disable_embeds'         => true,
-			'remove_jquery_migrate'  => true,
-			'hide_wp_version'        => true,
-			'remove_rsd_link'        => true,
-			'remove_shortlink'       => true,
-			'disable_self_pingbacks' => true,
-			'heartbeat_admin'        => 'reduce',
-			'heartbeat_frontend'     => 'disable',
+			'disable_embeds'             => true,
+			'remove_jquery_migrate'      => true,
+			'hide_wp_version'            => true,
+			'remove_rsd_link'            => true,
+			'remove_shortlink'           => true,
+			'disable_self_pingbacks'     => true,
+			'heartbeat_admin'            => 'reduce',
+			'heartbeat_frontend'         => 'disable',
 		);
+
+		if ( ! $advanced ) {
+			$recommendations['youtube_facade'] = true;
+		}
+
+		// WooCommerce-specific recommendations only when WooCommerce is active.
+		if ( class_exists( '\\WooCommerce' ) ) {
+			$recommendations['woo_disable_scripts']        = true;
+			$recommendations['woo_disable_cart_fragments'] = true;
+			$reasons['woo_disable_scripts']                = __( 'WooCommerce detected — unload shop assets outside shop pages.', 'speedex' );
+			$reasons['woo_disable_cart_fragments']         = __( 'WooCommerce detected — disable cart fragments on non-cart pages.', 'speedex' );
+			$findings[]                                    = __( 'WooCommerce detected — store-specific asset rules included.', 'speedex' );
+		}
 
 		$findings[] = sprintf(
 			/* translators: 1: web server, 2: PHP version. */
@@ -75,6 +91,19 @@ final class SiteAnalyzer {
 			$env['server_label'],
 			$env['php_version']
 		);
+
+		// Report local WebP / AVIF encoding support (Imagick or GD).
+		if ( class_exists( '\\Speedex\\Media\\ImageConverter' ) ) {
+			$converter = new \Speedex\Media\ImageConverter( $settings );
+			$webp_ok   = $converter->supports_format( 'webp' );
+			$avif_ok   = $converter->supports_format( 'avif' );
+			$findings[] = sprintf(
+				/* translators: 1: WebP status, 2: AVIF status. */
+				__( 'Image encoding support: WebP (%1$s) | AVIF (%2$s)', 'speedex' ),
+				$webp_ok ? __( 'Supported', 'speedex' ) : __( 'Unavailable', 'speedex' ),
+				$avif_ok ? __( 'Supported', 'speedex' ) : __( 'Unavailable', 'speedex' )
+			);
+		}
 
 		if ( 'none' !== $oc['recommended'] && empty( $oc['dropin_active'] ) ) {
 			$findings[] = sprintf(
@@ -97,6 +126,9 @@ final class SiteAnalyzer {
 			if ( ! empty( $page_analysis['findings'] ) ) {
 				$findings = array_merge( $findings, $page_analysis['findings'] );
 			}
+			if ( ! empty( $page_analysis['reasons'] ) && is_array( $page_analysis['reasons'] ) ) {
+				$reasons = array_merge( $reasons, $page_analysis['reasons'] );
+			}
 			foreach ( $page_analysis['recommendations'] as $k => $v ) {
 				$recommendations[ $k ] = $v;
 			}
@@ -107,10 +139,20 @@ final class SiteAnalyzer {
 			update_option( self::RECOMMENDATION_OPTION, $clean_recs, false );
 		}
 
+		$breakdown = $this->build_comparison_breakdown( $settings->all(), $recommendations, $reasons );
+
 		return array(
-			'advanced'        => (bool) $advanced,
-			'findings'        => $findings,
-			'recommendations' => $clean_recs,
+			'advanced'          => (bool) $advanced,
+			'findings'          => $findings,
+			'recommendations'   => $clean_recs,
+			'active_items'      => $breakdown['active_items'],
+			'recommended_items' => $breakdown['recommended_items'],
+			'stats'             => array(
+				'total'    => count( $breakdown['active_items'] ) + count( $breakdown['recommended_items'] ),
+				'active'   => count( $breakdown['active_items'] ),
+				'missing'  => count( $breakdown['recommended_items'] ),
+				'advanced' => (bool) $advanced,
+			),
 		);
 	}
 
@@ -280,6 +322,103 @@ final class SiteAnalyzer {
 		return array(
 			'findings'        => $findings,
 			'recommendations' => $recommendations,
+		);
+	}
+
+	/**
+	 * Split recommended settings into already-active items and items needing activation/update.
+	 *
+	 * @param array<string, mixed>  $current         Current saved settings.
+	 * @param array<string, mixed>  $recommendations Recommended target values.
+	 * @param array<string, string> $reasons         Optional per-key explanations.
+	 * @return array<string, array<int, array<string, string>>>
+	 */
+	private function build_comparison_breakdown( array $current, array $recommendations, array $reasons ) {
+		$labels = $this->get_setting_labels();
+		$active = array();
+		$needed = array();
+
+		foreach ( $recommendations as $key => $target ) {
+			$label     = isset( $labels[ $key ] ) ? $labels[ $key ] : $key;
+			$cur_val   = isset( $current[ $key ] ) ? $current[ $key ] : null;
+			$is_synced = false;
+
+			if ( is_bool( $target ) ) {
+				$is_synced = ( (bool) $cur_val === $target );
+				$val_text  = $target ? __( 'Enabled', 'speedex' ) : __( 'Disabled', 'speedex' );
+			} elseif ( is_array( $target ) ) {
+				$cur_arr   = is_array( $cur_val ) ? array_values( array_unique( array_map( 'strval', $cur_val ) ) ) : array();
+				$tgt_arr   = array_values( array_unique( array_map( 'strval', $target ) ) );
+				$missing   = array_diff( $tgt_arr, $cur_arr );
+				$is_synced = empty( $missing );
+				$val_text  = implode( ', ', $tgt_arr );
+			} else {
+				$is_synced = ( (string) $cur_val === (string) $target );
+				$val_text  = (string) $target;
+			}
+
+			$item = array(
+				'key'    => (string) $key,
+				'label'  => (string) $label,
+				'value'  => $val_text,
+				'reason' => isset( $reasons[ $key ] ) ? (string) $reasons[ $key ] : '',
+			);
+
+			if ( $is_synced ) {
+				$active[] = $item;
+			} else {
+				$needed[] = $item;
+			}
+		}
+
+		return array(
+			'active_items'      => $active,
+			'recommended_items' => $needed,
+		);
+	}
+
+	/**
+	 * Human-readable labels for settings reported by SiteAnalyzer.
+	 *
+	 * @return array<string, string>
+	 */
+	private function get_setting_labels() {
+		return array(
+			'page_cache'                 => __( 'Page Cache', 'speedex' ),
+			'server_mode'                => __( 'Web Server Mode', 'speedex' ),
+			'browser_cache'              => __( 'Browser Cache', 'speedex' ),
+			'compression'                => __( 'Gzip / Brotli Compression', 'speedex' ),
+			'cache_mobile'               => __( 'Separate Mobile Cache', 'speedex' ),
+			'cache_preload'              => __( 'Cache Preload', 'speedex' ),
+			'minify_html'                => __( 'Minify HTML', 'speedex' ),
+			'minify_css'                 => __( 'Minify CSS', 'speedex' ),
+			'minify_js'                  => __( 'Minify JavaScript', 'speedex' ),
+			'defer_js'                   => __( 'Defer JavaScript', 'speedex' ),
+			'delay_js'                   => __( 'Delay JavaScript', 'speedex' ),
+			'lazy_load_images'           => __( 'Lazy Load Images', 'speedex' ),
+			'lazy_load_iframes'          => __( 'Lazy Load Iframes', 'speedex' ),
+			'youtube_facade'             => __( 'YouTube Facade', 'speedex' ),
+			'perf_hints'                 => __( 'Performance Hints (LCP)', 'speedex' ),
+			'add_missing_dimensions'     => __( 'Add Missing Dimensions (CLS)', 'speedex' ),
+			'font_display_swap'          => __( 'Font Display Swap', 'speedex' ),
+			'font_display_swap_external' => __( 'Force Swap in Local Font Stylesheets', 'speedex' ),
+			'remove_unused_preconnect'   => __( 'Remove Unused Preconnect Hints', 'speedex' ),
+			'disable_emojis'             => __( 'Disable Emojis', 'speedex' ),
+			'disable_embeds'             => __( 'Disable Embeds', 'speedex' ),
+			'remove_jquery_migrate'      => __( 'Remove jQuery Migrate', 'speedex' ),
+			'hide_wp_version'            => __( 'Hide WordPress Version', 'speedex' ),
+			'remove_rsd_link'            => __( 'Remove RSD Link', 'speedex' ),
+			'remove_shortlink'           => __( 'Remove Shortlink', 'speedex' ),
+			'disable_self_pingbacks'     => __( 'Disable Self-Pingbacks', 'speedex' ),
+			'heartbeat_admin'            => __( 'Heartbeat (Dashboard)', 'speedex' ),
+			'heartbeat_frontend'         => __( 'Heartbeat (Frontend)', 'speedex' ),
+			'woo_disable_scripts'        => __( 'Load Shop Assets Only on Shop Pages', 'speedex' ),
+			'woo_disable_cart_fragments' => __( 'Disable WooCommerce Cart Fragments', 'speedex' ),
+			'lazy_load_exclude'          => __( 'Lazy Load Exclusions', 'speedex' ),
+			'preconnect_domains'         => __( 'Preconnect Domains', 'speedex' ),
+			'dns_prefetch_domains'       => __( 'DNS Prefetch Domains', 'speedex' ),
+			'defer_js_exclude'           => __( 'Defer JavaScript Exclusions', 'speedex' ),
+			'delay_js_exclude'           => __( 'Delay JavaScript Exclusions', 'speedex' ),
 		);
 	}
 

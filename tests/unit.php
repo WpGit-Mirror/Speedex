@@ -730,6 +730,13 @@ speedex_assert( empty( $adv_res['recommendations']['rucss'] ), 'SiteAnalyzer adv
 speedex_assert( ! empty( $adv_res['recommendations']['youtube_facade'] ), 'SiteAnalyzer recommends YouTube facade when embed found' );
 speedex_assert( ! empty( $adv_res['recommendations']['defer_js_exclude'] ) && in_array( 'jquery.min.js', $adv_res['recommendations']['defer_js_exclude'], true ), 'SiteAnalyzer protects jquery.min.js in defer_js_exclude' );
 
+// --- ScriptOptimizer non-JS script guard tests ---
+$script_opt = new \Speedex\Optimize\ScriptOptimizer();
+$spec_tag   = '<script type="speculationrules">{"prefetch":[{"source":"document"}]}</script>';
+speedex_assert( $script_opt->apply_delay( $spec_tag ) === $spec_tag, 'ScriptOptimizer skips type=speculationrules' );
+$imp_tag = '<script type="importmap">{"imports":{"a":"./a.js"}}</script>';
+speedex_assert( $script_opt->apply_delay( $imp_tag ) === $imp_tag, 'ScriptOptimizer skips type=importmap' );
+
 // --- FontsAndHints external font-display & unused preconnect tests ---
 $f_hints = new \Speedex\Optimize\FontsAndHints();
 $css_block = '@font-face{font-family:Iconsax;src:url(fonts/outline-iconsax.ttf?gjd976);font-display:block}';
