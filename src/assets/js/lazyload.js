@@ -66,10 +66,11 @@
 		if (!el || el.nodeType !== 1) {
 			return false;
 		}
-		if (el.matches && el.matches('.elementor-popup-modal, .dialog-widget-content, [data-elementor-type="popup"], .elementor-location-popup')) {
+		var selector = '.elementor-popup-modal, .dialog-widget-content, [data-elementor-type="popup"], .elementor-location-popup, .swiper, .swiper-wrapper, .swiper-slide, .ekit-main-swiper, .slick-slider, .owl-carousel, .splide';
+		if (el.matches && el.matches(selector)) {
 			return true;
 		}
-		return !!(el.querySelector && el.querySelector('.elementor-popup-modal, .dialog-widget-content, [data-elementor-type="popup"], .elementor-location-popup'));
+		return !!(el.querySelector && el.querySelector(selector));
 	}
 
 	function scanRoot(root) {
@@ -85,7 +86,11 @@
 		}
 		var nodes = root.querySelectorAll('[data-speedex-src], [data-speedex-bg]');
 		for (var i = 0; i < nodes.length; i++) {
-			observeNode(nodes[i]);
+			if (nodes[i].closest && nodes[i].closest('.swiper, .swiper-slide, .ekit-main-swiper, .slick-slider, .owl-carousel, .splide')) {
+				revealElement(nodes[i]);
+			} else {
+				observeNode(nodes[i]);
+			}
 		}
 	}
 
