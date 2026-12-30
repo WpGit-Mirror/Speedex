@@ -688,6 +688,9 @@ final class Settings {
 				return preg_match( '/^[A-Za-z0-9 _\-.\/();:+,]+$/', $item ) ? $item : '';
 
 			case 'origin':
+				if ( 1 !== preg_match( '#^https?://#i', $item ) ) {
+					return '';
+				}
 				$url = esc_url_raw( $item );
 				if ( '' === $url ) {
 					return '';
@@ -696,7 +699,12 @@ final class Settings {
 				if ( empty( $parts['scheme'] ) || empty( $parts['host'] ) ) {
 					return '';
 				}
-				return strtolower( $parts['scheme'] . '://' . $parts['host'] );
+				$host = strtolower( (string) $parts['host'] );
+				// Reject bare asset filenames accidentally coerced into hostnames (e.g. http://vazirmatn-regular.woff2).
+				if ( 1 === preg_match( '/\.(?:woff2?|ttf|eot|otf|css|js|png|jpe?g|webp|avif|svg|gif)$/i', $host ) ) {
+					return '';
+				}
+				return strtolower( $parts['scheme'] . '://' . $host );
 
 			case 'uri':
 				if ( '/' !== $item[0] || preg_match( '/[\s#]/u', $item ) ) {

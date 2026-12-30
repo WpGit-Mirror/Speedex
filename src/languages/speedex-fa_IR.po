@@ -2026,3 +2026,45 @@ msgstr "استثناهای Defer جاوااسکریپت"
 
 msgid "Delay JavaScript Exclusions"
 msgstr "استثناهای Delay جاوااسکریپت"
+
+msgid "Please enter at least one valid URL, tag, post ID, or category."
+msgstr "لطفاً حداقل یک URL، نامک برچسب، شناسه نوشته یا نامک دسته‌بندی معتبر وارد کنید."
+
+msgid "Purged %d item(s) successfully."
+msgstr "%d مورد با موفقیت از کش پاک‌سازی شد."
+
+msgid "Orphan Post Meta"
+msgstr "متای پست یتیم"
+
+msgid "Remove postmeta entries with no parent post."
+msgstr "حذف رکوردهای postmeta که نوشته والد آن‌ها وجود ندارد."
+
+msgid "Trackbacks / Pingbacks"
+msgstr "بازتاب‌ها و پینگ‌بک‌ها"
+
+msgid "Remove trackback and pingback comments."
+msgstr "حذف دیدگاه‌های نوع trackback و pingback."
+
+msgid "All Transients"
+msgstr "همه داده‌های گذرا (Transients)"
+
+msgid "Remove all temporary transient options."
+msgstr "حذف تمام گزینه‌های موقت transient در پایگاه داده."
+
+msgid "Action started in the background..."
+msgstr "عملیات در پس‌زمینه آغاز شد؛ لطفاً منتظر نتیجه بمانید..."
+
+msgid "Action failed. Please check the error log and try again."
+msgstr "عملیات ناموفق بود. لطفاً دوباره تلاش کنید یا لاگ خطا را بررسی نمایید."
+
+msgid "Advanced multi-page scan completed: %1$d page(s) inspected (%2$s)."
+msgstr "اسکن پیشرفته چندصفحه‌ای کامل شد: %1$d صفحه بررسی شد (%2$s)."
+
+msgid "Checking server environment, PHP version, WebP/AVIF support, Object Cache, WooCommerce, and plugin conflicts in the background. Please wait..."
+msgstr "در حال بررسی محیط سرور، نسخه PHP، پشتیبانی WebP/AVIF، Object Cache، ووکامرس و تداخل افزونه‌ها در پس‌زمینه. لطفاً منتظر بمانید..."
+
+msgid "Running advanced multi-page scan in the background (homepage, post, page, and every public custom post type) — inspecting LCP/CLS images, external origins, inline JS dependencies, UI/slider scripts, fonts, and heavy third-party assets. Depending on site size this may take 1 to several minutes; please wait..."
+msgstr "در حال اجرای بررسی پیشرفته چندصفحه‌ای در پس‌زمینه (صفحه اصلی، مقاله، برگه و تمام پست‌تایپ‌های سفارشی عمومی) شامل تحلیل تصاویر LCP/CLS، دامنه‌های خارجی، وابستگی‌های inline جاوااسکریپت، اسلایدرها، فونت‌ها و اسکریپت‌های سنگین شخص ثالث. بسته به اندازه سایت ممکن است از ۱ تا چند دقیقه زمان ببرد؛ لطفاً منتظر بمانید..."
+
+msgid "Every Minute (Speedex Preload)"
+msgstr "هر دقیقه (پیش‌بارگذاری اسپیدکس)"

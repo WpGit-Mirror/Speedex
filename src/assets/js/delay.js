@@ -78,5 +78,5 @@
 		window.addEventListener(events[i], run, { passive: true, once: true });
 	}
 
-	timerId = window.setTimeout(run, 7000);
+	timerId = window.setTimeout(run, 12000);
 })();

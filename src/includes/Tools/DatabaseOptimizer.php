@@ -81,9 +81,12 @@ final class DatabaseOptimizer {
 			'revisions'          => $this->count_revisions( $keep_revisions ),
 			'auto_drafts'        => $this->count_auto_drafts(),
 			'trashed_posts'      => $this->count_trashed_posts(),
+			'orphan_postmeta'    => $this->count_orphan_postmeta(),
 			'spam_comments'      => $this->count_spam_comments(),
 			'trashed_comments'   => $this->count_trashed_comments(),
+			'trackbacks'         => $this->count_trackbacks(),
 			'expired_transients' => $this->count_expired_transients(),
+			'all_transients'     => $this->count_all_transients(),
 			'innodb_supported'   => $this->supports_innodb(),
 			'myisam_count'       => count( $myisam ),
 		);
@@ -316,6 +319,124 @@ final class DatabaseOptimizer {
 			$wpdb->prepare(
 				"DELETE FROM {$wpdb->comments} WHERE comment_approved = %s",
 				'trash'
+			)
+		);
+	}
+
+	/**
+	 * Count orphan postmeta rows whose post_id no longer exists in wp_posts.
+	 *
+	 * @return int
+	 */
+	public function count_orphan_postmeta() {
+		$wpdb = $this->wpdb;
+		if ( null === $wpdb ) {
+			return 0;
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		return (int) $wpdb->get_var(
+			"SELECT COUNT(pm.meta_id) FROM {$wpdb->postmeta} pm LEFT JOIN {$wpdb->posts} p ON p.ID = pm.post_id WHERE p.ID IS NULL"
+		);
+	}
+
+	/**
+	 * Delete orphan postmeta rows whose parent post no longer exists.
+	 *
+	 * @return int
+	 */
+	public function clean_orphan_postmeta() {
+		$wpdb = $this->wpdb;
+		if ( null === $wpdb ) {
+			return 0;
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		return (int) $wpdb->query(
+			"DELETE pm FROM {$wpdb->postmeta} pm LEFT JOIN {$wpdb->posts} p ON p.ID = pm.post_id WHERE p.ID IS NULL"
+		);
+	}
+
+	/**
+	 * Count trackback and pingback comments.
+	 *
+	 * @return int
+	 */
+	public function count_trackbacks() {
+		$wpdb = $this->wpdb;
+		if ( null === $wpdb ) {
+			return 0;
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		return (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(comment_ID) FROM {$wpdb->comments} WHERE comment_type IN (%s, %s)",
+				'trackback',
+				'pingback'
+			)
+		);
+	}
+
+	/**
+	 * Delete trackback and pingback comments.
+	 *
+	 * @return int
+	 */
+	public function clean_trackbacks() {
+		$wpdb = $this->wpdb;
+		if ( null === $wpdb ) {
+			return 0;
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		return (int) $wpdb->query(
+			$wpdb->prepare(
+				"DELETE FROM {$wpdb->comments} WHERE comment_type IN (%s, %s)",
+				'trackback',
+				'pingback'
+			)
+		);
+	}
+
+	/**
+	 * Count all transient entries in wp_options.
+	 *
+	 * @return int
+	 */
+	public function count_all_transients() {
+		$wpdb = $this->wpdb;
+		if ( null === $wpdb ) {
+			return 0;
+		}
+
+		$like = $wpdb->esc_like( '_transient_' ) . '%';
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		return (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(option_id) FROM {$wpdb->options} WHERE option_name LIKE %s",
+				$like
+			)
+		);
+	}
+
+	/**
+	 * Delete all transient entries in wp_options.
+	 *
+	 * @return int
+	 */
+	public function clean_all_transients() {
+		$wpdb = $this->wpdb;
+		if ( null === $wpdb ) {
+			return 0;
+		}
+
+		$like = $wpdb->esc_like( '_transient_' ) . '%';
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		return (int) $wpdb->query(
+			$wpdb->prepare(
+				"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
+				$like
 			)
 		);
 	}

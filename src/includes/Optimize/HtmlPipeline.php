@@ -227,10 +227,29 @@ final class HtmlPipeline {
 				$behavior = 'async';
 			}
 
+			// Automatically protect core layout stylesheets (Elementor page/frontend/local CSS & theme style.css)
+			// from async delivery to prevent massive FOUC / CLS spikes when no Critical CSS is pre-inlined.
+			$layout_safe_excludes = array_merge(
+				$excludes,
+				array(
+					'elementor/assets/css/frontend',
+					'elementor/css/post-',
+					'elementor/css/global',
+					'elementor-pro/assets/css/frontend',
+					'/css/local-',
+					'/style.css',
+					'/style.min.css',
+					'global-styles',
+					'swiper.min.css',
+					'advanced-slider.css',
+					'back-to-top.css',
+				)
+			);
+
 			$updated = preg_replace_callback(
 				'/<link\b[^>]*rel=["\']stylesheet["\'][^>]*>/i',
-				static function ( $match ) use ( $used_css, $behavior, $excludes ) {
-					return $used_css->rewrite_stylesheet_tag( $match[0], $behavior, $excludes );
+				static function ( $match ) use ( $used_css, $behavior, $layout_safe_excludes ) {
+					return $used_css->rewrite_stylesheet_tag( $match[0], $behavior, $layout_safe_excludes );
 				},
 				$html
 			);
@@ -243,6 +262,22 @@ final class HtmlPipeline {
 
 		if ( $this->settings->get( 'defer_js', false ) ) {
 			$defer_excludes = (array) $this->settings->get( 'defer_js_exclude', array() );
+
+			// Never defer core runtime libraries when inline -before/-after scripts depend on them synchronously.
+			// Inline scripts never wait for defer, which would throw ReferenceError (jQuery / wp is not defined).
+			if ( false !== stripos( $html, 'jQuery' ) && ( false !== stripos( $html, '-js-before' ) || false !== stripos( $html, '-js-extra' ) ) ) {
+				$defer_excludes[] = 'jquery.min.js';
+				$defer_excludes[] = 'jquery-core';
+				$defer_excludes[] = 'jquery-migrate';
+			}
+			if ( false !== stripos( $html, 'wp-i18n-js-after' ) || false !== stripos( $html, 'wp.i18n' ) ) {
+				$defer_excludes[] = 'i18n.min.js';
+				$defer_excludes[] = 'wp-i18n';
+				$defer_excludes[] = 'hooks.min.js';
+				$defer_excludes[] = 'wp-hooks';
+			}
+			$defer_excludes = array_values( array_unique( $defer_excludes ) );
+
 			$deferred       = preg_replace_callback(
 				'/<script\b[^>]*>.*?<\/script>/is',
 				static function ( $match ) use ( $script_opt, $defer_excludes ) {

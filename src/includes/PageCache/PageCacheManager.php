@@ -109,6 +109,7 @@ final class PageCacheManager {
 		add_action( 'woocommerce_new_product', array( $this, 'purge_all' ), 20 );
 		add_action( 'woocommerce_product_set_stock', array( $this, 'purge_all' ), 20 );
 		add_action( 'comment_post', array( $this, 'on_comment_posted' ), 20, 2 );
+		add_filter( 'cron_schedules', array( $this, 'register_cron_interval' ) );
 		add_action( 'speedex_preload_cron', array( $this, 'run_preload_cron' ) );
 	}
 
@@ -310,6 +311,39 @@ final class PageCacheManager {
 	}
 
 	/**
+	 * Purge cached desktop/mobile and HTTP/HTTPS variants for a single URL.
+	 *
+	 * @param string $url Target absolute URL to purge.
+	 * @return int Number of deleted cached files.
+	 */
+	public function purge_url( $url ) {
+		if ( ! defined( 'SPEEDEX_CACHE_DIR' ) ) {
+			return 0;
+		}
+
+		$url = trim( (string) $url );
+		if ( '' === $url ) {
+			return 0;
+		}
+
+		$parts = function_exists( 'wp_parse_url' ) ? wp_parse_url( $url ) : parse_url( $url ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- Fallback when WP is not bootstrapped.
+		$host  = isset( $parts['host'] ) ? strtolower( (string) $parts['host'] ) : '';
+		$path  = isset( $parts['path'] ) ? (string) $parts['path'] : '/';
+		$query = isset( $parts['query'] ) && '' !== $parts['query'] ? '?' . (string) $parts['query'] : '';
+
+		if ( '' === $host && function_exists( 'home_url' ) ) {
+			$home_parts = wp_parse_url( home_url( '/' ) );
+			$host       = isset( $home_parts['host'] ) ? strtolower( (string) $home_parts['host'] ) : '';
+		}
+
+		if ( '' === $host ) {
+			return 0;
+		}
+
+		return (int) $this->purge->purge_url( SPEEDEX_CACHE_DIR, $host, $path . $query );
+	}
+
+	/**
 	 * Purge the entire Speedex page cache.
 	 *
 	 * @return bool
@@ -337,7 +371,8 @@ final class PageCacheManager {
 	 */
 	public function start_manual_preload( $immediate_batch = 5 ) {
 		$this->preload->queue_all();
-		$summary = $this->preload->run_next_batch( $immediate_batch );
+		$warm_mobile = (bool) $this->settings->get( 'cache_mobile', true );
+		$summary     = $this->preload->run_next_batch( $immediate_batch, $warm_mobile );
 		if ( $summary['remaining'] > 0 ) {
 			$this->schedule_preload_soon();
 		}
@@ -346,25 +381,49 @@ final class PageCacheManager {
 	}
 
 	/**
-	 * Schedule a background preload cron event if none is already pending.
+	 * Register a 1-minute WP-Cron schedule for continuous background preload ticks.
+	 *
+	 * @param array<string, array<string, mixed>> $schedules Existing cron schedules.
+	 * @return array<string, array<string, mixed>>
+	 */
+	public function register_cron_interval( $schedules ) {
+		if ( ! is_array( $schedules ) ) {
+			$schedules = array();
+		}
+		if ( ! isset( $schedules['speedex_minute'] ) ) {
+			$schedules['speedex_minute'] = array(
+				'interval' => 60,
+				'display'  => __( 'Every Minute (Speedex Preload)', 'speedex' ),
+			);
+		}
+		return $schedules;
+	}
+
+	/**
+	 * Schedule a recurring 1-minute background preload event if none is already pending.
 	 *
 	 * @return void
 	 */
 	private function schedule_preload_soon() {
-		if ( function_exists( 'wp_next_scheduled' ) && function_exists( 'wp_schedule_single_event' ) ) {
-			if ( ! wp_next_scheduled( 'speedex_preload_cron' ) ) {
+		if ( function_exists( 'wp_next_scheduled' ) && ! wp_next_scheduled( 'speedex_preload_cron' ) ) {
+			if ( function_exists( 'wp_schedule_event' ) ) {
+				wp_schedule_event( time() + 10, 'speedex_minute', 'speedex_preload_cron' );
+			} elseif ( function_exists( 'wp_schedule_single_event' ) ) {
 				wp_schedule_single_event( time() + 15, 'speedex_preload_cron' );
 			}
 		}
 	}
 
 	/**
-	 * Execute the next queued preload batch and re-schedule while URLs remain.
+	 * Execute the next queued preload batch (desktop + mobile) and stop cron when empty.
 	 *
 	 * @return void
 	 */
 	public function run_preload_cron() {
 		if ( ! $this->settings->get( 'page_cache', false ) ) {
+			if ( function_exists( 'wp_clear_scheduled_hook' ) ) {
+				wp_clear_scheduled_hook( 'speedex_preload_cron' );
+			}
 			return;
 		}
 
@@ -372,12 +431,20 @@ final class PageCacheManager {
 			if ( $this->settings->get( 'cache_preload', false ) ) {
 				$this->preload->queue_all();
 			} else {
+				if ( function_exists( 'wp_clear_scheduled_hook' ) ) {
+					wp_clear_scheduled_hook( 'speedex_preload_cron' );
+				}
 				return;
 			}
 		}
 
-		$summary = $this->preload->run_next_batch();
-		if ( $summary['remaining'] > 0 ) {
+		$warm_mobile = (bool) $this->settings->get( 'cache_mobile', true );
+		$summary     = $this->preload->run_next_batch( Preload::DEFAULT_BATCH_SIZE, $warm_mobile );
+		if ( $summary['remaining'] <= 0 ) {
+			if ( function_exists( 'wp_clear_scheduled_hook' ) ) {
+				wp_clear_scheduled_hook( 'speedex_preload_cron' );
+			}
+		} else {
 			$this->schedule_preload_soon();
 		}
 	}

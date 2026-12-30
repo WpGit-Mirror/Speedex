@@ -258,6 +258,17 @@ final class PresetsAndTransfer {
 					$mapped[ $k ] = $opt[ $k ];
 				}
 			}
+			// Map renamed Speedino keys to their Speedex equivalents.
+			$key_aliases = array(
+				'disable_password_strength_meter' => 'disable_password_strength',
+				'remove_global_styles'            => 'disable_global_styles',
+				'separate_block_styles'           => 'separate_block_assets',
+			);
+			foreach ( $key_aliases as $src_key => $dst_key ) {
+				if ( array_key_exists( $src_key, $opt ) ) {
+					$mapped[ $dst_key ] = $opt[ $src_key ];
+				}
+			}
 		} else {
 			return null;
 		}

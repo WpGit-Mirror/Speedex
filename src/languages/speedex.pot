@@ -2023,3 +2023,45 @@ msgstr ""
 
 msgid "Delay JavaScript Exclusions"
 msgstr ""
+
+msgid "Please enter at least one valid URL, tag, post ID, or category."
+msgstr ""
+
+msgid "Purged %d item(s) successfully."
+msgstr ""
+
+msgid "Orphan Post Meta"
+msgstr ""
+
+msgid "Remove postmeta entries with no parent post."
+msgstr ""
+
+msgid "Trackbacks / Pingbacks"
+msgstr ""
+
+msgid "Remove trackback and pingback comments."
+msgstr ""
+
+msgid "All Transients"
+msgstr ""
+
+msgid "Remove all temporary transient options."
+msgstr ""
+
+msgid "Action started in the background..."
+msgstr ""
+
+msgid "Action failed. Please check the error log and try again."
+msgstr ""
+
+msgid "Advanced multi-page scan completed: %1$d page(s) inspected (%2$s)."
+msgstr ""
+
+msgid "Checking server environment, PHP version, WebP/AVIF support, Object Cache, WooCommerce, and plugin conflicts in the background. Please wait..."
+msgstr ""
+
+msgid "Running advanced multi-page scan in the background (homepage, post, page, and every public custom post type) — inspecting LCP/CLS images, external origins, inline JS dependencies, UI/slider scripts, fonts, and heavy third-party assets. Depending on site size this may take 1 to several minutes; please wait..."
+msgstr ""
+
+msgid "Every Minute (Speedex Preload)"
+msgstr ""

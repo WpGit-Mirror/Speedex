@@ -737,6 +737,34 @@ speedex_assert( $script_opt->apply_delay( $spec_tag ) === $spec_tag, 'ScriptOpti
 $imp_tag = '<script type="importmap">{"imports":{"a":"./a.js"}}</script>';
 speedex_assert( $script_opt->apply_delay( $imp_tag ) === $imp_tag, 'ScriptOptimizer skips type=importmap' );
 
+// --- HtmlPipeline CLS & JS dependency safety tests ---
+$pipe_settings = new \Speedex\Settings(
+	array(
+		'rucss'          => true,
+		'rucss_behavior' => 'async',
+		'defer_js'       => true,
+	)
+);
+$pipe_sample = '<html><head><link rel="stylesheet" href="https://example.com/wp-content/uploads/elementor/css/post-12.css"><link rel="stylesheet" href="https://example.com/wp-content/plugins/extra/widgets.css"><script src="https://example.com/wp-includes/js/jquery/jquery.min.js"></script><script id="jquery-ui-core-js-before">jQuery(function(){});</script><script src="https://example.com/wp-includes/js/dist/i18n.min.js"></script><script id="wp-i18n-js-after">wp.i18n.setLocaleData({});</script></head><body><h1>Test</h1></body></html>';
+$pipe_out    = ( new \Speedex\Optimize\HtmlPipeline( $pipe_settings ) )->process( $pipe_sample );
+speedex_assert( false !== strpos( $pipe_out, 'post-12.css' ) && false === strpos( $pipe_out, 'post-12.css" media="print"' ), 'HtmlPipeline keeps Elementor layout CSS blocking in RUCSS async mode' );
+speedex_assert( false !== strpos( $pipe_out, 'jquery.min.js"' ) && false === strpos( $pipe_out, 'jquery.min.js" defer' ), 'HtmlPipeline skips defer on jquery.min.js when inline -js-before exists' );
+speedex_assert( false !== strpos( $pipe_out, 'i18n.min.js"' ) && false === strpos( $pipe_out, 'i18n.min.js" defer' ), 'HtmlPipeline skips defer on i18n.min.js when wp-i18n-js-after exists' );
+
+$ui_html = '<html><body><script src="/swiper.min.js"></script><script src="/gsap.min.js"></script><script src="/typed.min.js"></script><script src="/advanced-slider.js"></script><script src="/back-to-top.js"></script><script src="/wp-content/themes/custom/my-hero-slider.js?ver=1.0"></script><script id="custom-widget-js-before">window.foo = 1;</script><script id="google_gtagjs-js-after">window.dataLayer=[];</script></body></html>';
+$ui_res  = $analyzer->analyze_live_html( $ui_html, 'https://example.com/' );
+speedex_assert( in_array( 'swiper', $ui_res['recommendations']['delay_js_exclude'], true ) && in_array( 'my-hero-slider.js', $ui_res['recommendations']['delay_js_exclude'], true ) && in_array( 'custom-widget', $ui_res['recommendations']['defer_js_exclude'], true ) && ! in_array( 'google_gtagjs', $ui_res['recommendations']['delay_js_exclude'], true ), 'SiteAnalyzer detects custom UI slider JS and inline handles while never excluding gtag from delay_js' );
+
+$bad_origin_sanitized = \Speedex\Settings::sanitize( array( 'preconnect_domains' => array( 'Vazirmatn-Regular.woff2', 'http://vazirmatn-bold.woff2', 'https://fonts.gstatic.com' ) ) );
+speedex_assert( array( 'https://fonts.gstatic.com' ) === $bad_origin_sanitized['preconnect_domains'], 'Settings rejects bare font filenames coerced into http:// origins' );
+
+// --- Preload XML sitemap parser tests ---
+$preload_obj = new \Speedex\PageCache\Preload();
+$sitemap_xml = '<sitemapindex><sitemap><loc>https://example.com/post-sitemap.xml</loc></sitemap><sitemap><loc>https://evil.example/other.xml</loc></sitemap></sitemapindex><urlset><url><loc>https://example.com/about/</loc></url><url><loc>https://example.com/?s=foo</loc></url><url><loc>https://evil.example/page/</loc></url></urlset>';
+$sm_parsed   = $preload_obj->parse_sitemap_xml( $sitemap_xml, 'example.com' );
+speedex_assert( array( 'https://example.com/post-sitemap.xml' ) === $sm_parsed['sitemaps'], 'Preload parses same-host child sitemaps only' );
+speedex_assert( array( 'https://example.com/about/' ) === $sm_parsed['urls'], 'Preload skips query strings and foreign hosts in sitemaps' );
+
 // --- FontsAndHints external font-display & unused preconnect tests ---
 $f_hints = new \Speedex\Optimize\FontsAndHints();
 $css_block = '@font-face{font-family:Iconsax;src:url(fonts/outline-iconsax.ttf?gjd976);font-display:block}';

@@ -522,10 +522,13 @@ final class AdminPage {
 			array(
 				'ajaxUrl'      => admin_url( 'admin-ajax.php' ),
 				'nonce'        => wp_create_nonce( self::SAVE_NONCE_ACTION ),
-				'savingText'   => __( 'Saving...', 'speedex' ),
-				'savedText'    => __( 'Settings saved.', 'speedex' ),
-				'errorText'    => __( 'Could not save settings.', 'speedex' ),
-				'checkingText' => __( 'Checking site environment...', 'speedex' ),
+				'savingText'      => __( 'Saving...', 'speedex' ),
+				'savedText'       => __( 'Settings saved.', 'speedex' ),
+				'errorText'       => __( 'Could not save settings.', 'speedex' ),
+				'runningText'     => __( 'Action started in the background...', 'speedex' ),
+				'actionErrorText' => __( 'Action failed. Please check the error log and try again.', 'speedex' ),
+				'checkingText'         => __( 'Checking server environment, PHP version, WebP/AVIF support, Object Cache, WooCommerce, and plugin conflicts in the background. Please wait...', 'speedex' ),
+				'checkingAdvancedText' => __( 'Running advanced multi-page scan in the background (homepage, post, page, and every public custom post type) — inspecting LCP/CLS images, external origins, inline JS dependencies, UI/slider scripts, fonts, and heavy third-party assets. Depending on site size this may take 1 to several minutes; please wait...', 'speedex' ),
 				'copiedText'   => __( 'Copied!', 'speedex' ),
 				'activeText'   => __( 'Active', 'speedex' ),
 				'offText'      => __( 'Off', 'speedex' ),
@@ -813,21 +816,30 @@ final class AdminPage {
 			$optimizer->clean_auto_drafts();
 		} elseif ( 'trashed_posts' === $task ) {
 			$optimizer->clean_trashed_posts();
+		} elseif ( 'orphan_postmeta' === $task ) {
+			$optimizer->clean_orphan_postmeta();
 		} elseif ( 'spam_comments' === $task ) {
 			$optimizer->clean_spam_comments();
 		} elseif ( 'trashed_comments' === $task ) {
 			$optimizer->clean_trashed_comments();
+		} elseif ( 'trackbacks' === $task ) {
+			$optimizer->clean_trackbacks();
 		} elseif ( 'expired_transients' === $task ) {
 			$optimizer->clean_expired_transients();
+		} elseif ( 'all_transients' === $task ) {
+			$optimizer->clean_all_transients();
 		} elseif ( 'optimize' === $task ) {
 			$optimizer->optimize_tables();
 		} else {
 			$optimizer->clean_revisions( $keep );
 			$optimizer->clean_auto_drafts();
 			$optimizer->clean_trashed_posts();
+			$optimizer->clean_orphan_postmeta();
 			$optimizer->clean_spam_comments();
 			$optimizer->clean_trashed_comments();
+			$optimizer->clean_trackbacks();
 			$optimizer->clean_expired_transients();
+			$optimizer->clean_all_transients();
 			$optimizer->optimize_tables();
 		}
 
@@ -969,13 +981,16 @@ final class AdminPage {
 		$scope = isset( $_POST['scope'] ) ? sanitize_key( wp_unslash( $_POST['scope'] ) ) : 'all';
 		$cache = Plugin::instance()->page_cache();
 
+		$purged_items = 0;
+
 		if ( 'home' === $scope && function_exists( 'home_url' ) ) {
 			$cache->purge_url( home_url( '/' ) );
 		} elseif ( 'opcode' === $scope && function_exists( 'opcache_reset' ) ) {
 			opcache_reset(); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Triggered explicitly by admin.
-		} elseif ( 'list' === $scope && isset( $_POST['purge_items'] ) ) {
-			$type  = isset( $_POST['purge_by_type'] ) ? sanitize_key( wp_unslash( $_POST['purge_by_type'] ) ) : 'url';
-			$lines = preg_split( '/\r\n|\r|\n/', (string) sanitize_textarea_field( wp_unslash( $_POST['purge_items'] ) ) );
+		} elseif ( 'list' === $scope ) {
+			$raw_items = isset( $_POST['purge_items'] ) ? (string) sanitize_textarea_field( wp_unslash( $_POST['purge_items'] ) ) : '';
+			$type      = isset( $_POST['purge_by_type'] ) ? sanitize_key( wp_unslash( $_POST['purge_by_type'] ) ) : 'url';
+			$lines     = preg_split( '/\r\n|\r|\n/', $raw_items );
 			if ( is_array( $lines ) ) {
 				foreach ( $lines as $line ) {
 					$item = trim( $line );
@@ -984,31 +999,51 @@ final class AdminPage {
 					}
 					if ( 'url' === $type ) {
 						$cache->purge_url( esc_url_raw( $item ) );
+						++$purged_items;
 					} elseif ( 'id' === $type && function_exists( 'get_permalink' ) ) {
 						$link = get_permalink( absint( $item ) );
 						if ( $link ) {
 							$cache->purge_url( $link );
+							++$purged_items;
 						}
 					} elseif ( 'category' === $type && function_exists( 'get_category_link' ) && function_exists( 'get_category_by_slug' ) ) {
 						$cat = get_category_by_slug( sanitize_title( $item ) );
 						if ( $cat && ! is_wp_error( $cat ) ) {
 							$cache->purge_url( get_category_link( $cat->term_id ) );
+							++$purged_items;
 						}
 					} elseif ( 'tag' === $type && function_exists( 'get_term_by' ) && function_exists( 'get_tag_link' ) ) {
 						$tag = get_term_by( 'slug', sanitize_title( $item ), 'post_tag' );
 						if ( $tag && ! is_wp_error( $tag ) ) {
 							$cache->purge_url( get_tag_link( $tag->term_id ) );
+							++$purged_items;
 						}
 					}
 				}
+			}
+			if ( 0 === $purged_items ) {
+				wp_send_json_error(
+					array(
+						'message'    => __( 'Please enter at least one valid URL, tag, post ID, or category.', 'speedex' ),
+						'cacheStats' => $this->format_cache_stats_payload(),
+					)
+				);
 			}
 		} else {
 			$cache->purge_all();
 		}
 
+		$msg = 'list' === $scope
+			? sprintf(
+				/* translators: %d: number of purged cache targets. */
+				__( 'Purged %d item(s) successfully.', 'speedex' ),
+				$purged_items
+			)
+			: __( 'Cache purged successfully.', 'speedex' );
+
 		wp_send_json_success(
 			array(
-				'message'    => __( 'Cache purged successfully.', 'speedex' ),
+				'message'    => $msg,
 				'cacheStats' => $this->format_cache_stats_payload(),
 			)
 		);
@@ -2440,12 +2475,15 @@ final class AdminPage {
 												'revisions'          => array( __( 'Post Revisions', 'speedex' ), __( 'Remove old post revisions.', 'speedex' ), (int) $db_counts['revisions'] ),
 												'auto_drafts'        => array( __( 'Auto-Drafts', 'speedex' ), __( 'Remove unused auto-drafts.', 'speedex' ), (int) $db_counts['auto_drafts'] ),
 												'trashed_posts'      => array( __( 'Trashed Posts', 'speedex' ), __( 'Delete trashed posts permanently.', 'speedex' ), (int) $db_counts['trashed_posts'] ),
+												'orphan_postmeta'    => array( __( 'Orphan Post Meta', 'speedex' ), __( 'Remove postmeta entries with no parent post.', 'speedex' ), (int) $db_counts['orphan_postmeta'] ),
 												'spam_comments'      => array( __( 'Spam Comments', 'speedex' ), __( 'Remove spam comments.', 'speedex' ), (int) $db_counts['spam_comments'] ),
 												'trashed_comments'   => array( __( 'Trashed Comments', 'speedex' ), __( 'Remove trashed comments.', 'speedex' ), (int) $db_counts['trashed_comments'] ),
+												'trackbacks'         => array( __( 'Trackbacks / Pingbacks', 'speedex' ), __( 'Remove trackback and pingback comments.', 'speedex' ), (int) $db_counts['trackbacks'] ),
 												'expired_transients' => array( __( 'Expired Transients', 'speedex' ), __( 'Remove expired temporary options.', 'speedex' ), (int) $db_counts['expired_transients'] ),
+												'all_transients'     => array( __( 'All Transients', 'speedex' ), __( 'Remove all temporary transient options.', 'speedex' ), (int) $db_counts['all_transients'] ),
 												'optimize'           => array( __( 'Optimize Tables', 'speedex' ), __( 'Defragment WordPress database tables.', 'speedex' ), 0 ),
 											);
-											$total_db_items = (int) $db_counts['revisions'] + (int) $db_counts['auto_drafts'] + (int) $db_counts['trashed_posts'] + (int) $db_counts['spam_comments'] + (int) $db_counts['trashed_comments'] + (int) $db_counts['expired_transients'];
+											$total_db_items = (int) $db_counts['revisions'] + (int) $db_counts['auto_drafts'] + (int) $db_counts['trashed_posts'] + (int) $db_counts['orphan_postmeta'] + (int) $db_counts['spam_comments'] + (int) $db_counts['trashed_comments'] + (int) $db_counts['trackbacks'] + (int) $db_counts['expired_transients'] + (int) $db_counts['all_transients'];
 											?>
 											<div class="speedex-warning-box">
 												<?php esc_html_e( 'Deletion is permanent. Always download a SQL backup before running database cleanup.', 'speedex' ); ?>
@@ -2774,6 +2812,9 @@ final class AdminPage {
 															<span class="speedex-cleanup-title"><?php echo esc_html( $p_meta[0] ); ?></span>
 															<span class="speedex-cleanup-desc"><?php echo esc_html( $p_meta[1] ); ?></span>
 														</span>
+														<?php if ( in_array( $p_scope, array( 'all', 'pages' ), true ) ) : ?>
+															<span id="speedex-purge-stat-<?php echo esc_attr( $p_scope ); ?>" class="speedex-count-pill<?php echo (int) $cache['files'] > 0 ? ' has-items' : ''; ?>"><?php echo esc_html( number_format_i18n( (int) $cache['files'] ) ); ?></span>
+														<?php endif; ?>
 													</a>
 												<?php endforeach; ?>
 											</div>
@@ -2790,7 +2831,7 @@ final class AdminPage {
 											</div>
 											<textarea id="speedex-purge-items" form="speedex-purge-list-form" name="purge_items" class="speedex-textarea" placeholder="https://example.com/sample-page/"></textarea>
 											<p style="margin-top: 10px;">
-												<button type="submit" form="speedex-purge-list-form" class="speedex-btn speedex-btn-primary">
+												<button id="speedex-purge-list-btn" type="button" class="speedex-btn speedex-btn-primary">
 													<?php esc_html_e( 'Purge List', 'speedex' ); ?>
 												</button>
 											</p>

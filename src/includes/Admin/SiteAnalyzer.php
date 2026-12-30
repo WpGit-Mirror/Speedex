@@ -122,15 +122,48 @@ final class SiteAnalyzer {
 		}
 
 		if ( $advanced && function_exists( 'home_url' ) && function_exists( 'wp_remote_get' ) ) {
-			$page_analysis = $this->analyze_live_html( $this->fetch_page_html( home_url( '/' ) ), home_url( '/' ) );
-			if ( ! empty( $page_analysis['findings'] ) ) {
-				$findings = array_merge( $findings, $page_analysis['findings'] );
+			$scan_urls   = $this->get_scan_urls();
+			$scanned_cnt = 0;
+			$scanned_lbl = array();
+
+			foreach ( $scan_urls as $label => $url ) {
+				$html = $this->fetch_page_html( $url );
+				if ( '' === trim( $html ) ) {
+					continue;
+				}
+				++$scanned_cnt;
+				$scanned_lbl[] = (string) $label;
+				$page_analysis = $this->analyze_live_html( $html, $url );
+
+				if ( ! empty( $page_analysis['findings'] ) ) {
+					$findings = array_merge( $findings, $page_analysis['findings'] );
+				}
+				if ( ! empty( $page_analysis['reasons'] ) && is_array( $page_analysis['reasons'] ) ) {
+					$reasons = array_merge( $reasons, $page_analysis['reasons'] );
+				}
+				foreach ( $page_analysis['recommendations'] as $k => $v ) {
+					if ( is_array( $v ) && in_array( $k, array( 'lazy_load_exclude', 'preconnect_domains', 'dns_prefetch_domains', 'defer_js_exclude', 'delay_js_exclude' ), true ) ) {
+						$base                  = isset( $recommendations[ $k ] ) && is_array( $recommendations[ $k ] )
+							? $recommendations[ $k ]
+							: ( is_array( $settings->get( $k, array() ) ) ? $settings->get( $k, array() ) : array() );
+						$recommendations[ $k ] = array_values( array_unique( array_merge( $base, $v ) ) );
+					} else {
+						$recommendations[ $k ] = $v;
+					}
+				}
 			}
-			if ( ! empty( $page_analysis['reasons'] ) && is_array( $page_analysis['reasons'] ) ) {
-				$reasons = array_merge( $reasons, $page_analysis['reasons'] );
-			}
-			foreach ( $page_analysis['recommendations'] as $k => $v ) {
-				$recommendations[ $k ] = $v;
+
+			$findings = array_values( array_unique( $findings ) );
+			if ( $scanned_cnt > 0 ) {
+				array_unshift(
+					$findings,
+					sprintf(
+						/* translators: 1: number of scanned pages, 2: comma-separated page types. */
+						__( 'Advanced multi-page scan completed: %1$d page(s) inspected (%2$s).', 'speedex' ),
+						$scanned_cnt,
+						implode( ', ', $scanned_lbl )
+					)
+				);
 			}
 		}
 
@@ -215,9 +248,25 @@ final class SiteAnalyzer {
 			}
 		}
 
-		// 2. Detect actual fetched external origins (skip metadata/profile/canonical links) for Preconnect / DNS Prefetch.
+		// 2. Detect actual fetched external origins (skip metadata/profile/canonical links, bare asset filenames, and delayed analytics).
 		$external_origins = array();
-		$skip_hosts       = array( 'gmpg.org', 'api.w.org', 'schema.org', 'www.w3.org', 'w3.org', 'purl.org', 'ogp.me' );
+		$skip_hosts       = array(
+			'gmpg.org',
+			'api.w.org',
+			'schema.org',
+			'www.w3.org',
+			'w3.org',
+			'purl.org',
+			'ogp.me',
+			'www.googletagmanager.com',
+			'googletagmanager.com',
+			'www.google-analytics.com',
+			'google-analytics.com',
+			'accounts.google.com',
+			'connect.facebook.net',
+			'clarity.ms',
+			'hotjar.com',
+		);
 		if ( preg_match_all( '/<(?:link|script)\b[^>]+(?:href|src)=["\'](https?:\/\/[^"\']+)["\']/i', $html, $ext_matches ) ) {
 			foreach ( $ext_matches[0] as $i => $full_tag ) {
 				if ( 1 === preg_match( '/\brel=["\'](?:profile|canonical|alternate|shortlink|pingback|edituri|wlwmanifest)["\']/i', $full_tag ) ) {
@@ -225,6 +274,9 @@ final class SiteAnalyzer {
 				}
 				$url  = $ext_matches[1][ $i ];
 				$host = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
+				if ( 1 === preg_match( '/\.(?:woff2?|ttf|eot|otf|css|js|png|jpe?g|webp|avif|svg|gif)$/i', $host ) ) {
+					continue;
+				}
 				if ( '' !== $host && $host !== $site_host && ! in_array( $host, $skip_hosts, true ) ) {
 					$scheme                                        = strtolower( (string) wp_parse_url( $url, PHP_URL_SCHEME ) );
 					$external_origins[ $scheme . '://' . $host ] = true;
@@ -255,7 +307,20 @@ final class SiteAnalyzer {
 			$recommendations['font_display_swap_external'] = true;
 		}
 
-		$third_party_heavy = array( 'googletagmanager.com', 'google-analytics.com', 'connect.facebook.net', 'clarity.ms', 'hotjar.com' );
+		$third_party_heavy = array(
+			'googletagmanager.com',
+			'google-analytics.com',
+			'connect.facebook.net',
+			'clarity.ms',
+			'hotjar.com',
+			'crisp.chat',
+			'tawk.to',
+			'intercom.io',
+			'accounts.google.com/gsi',
+			'googlesyndication.com',
+			'tiktok.com',
+			'mc.yandex.ru',
+		);
 		foreach ( $third_party_heavy as $tp_host ) {
 			if ( false !== stripos( $html, $tp_host ) ) {
 				$findings[]                  = sprintf(
@@ -275,14 +340,99 @@ final class SiteAnalyzer {
 		}
 
 		$critical_js = array();
-		$candidates  = array( 'jquery.min.js', 'jquery-core', 'jquery-migrate', 'elementor-frontend-js-before', 'wc-add-to-cart' );
+		$candidates  = array(
+			'jquery.min.js',
+			'jquery-core',
+			'jquery-migrate',
+			'jquery-ui-core',
+			'i18n.min.js',
+			'wp-i18n',
+			'wp-i18n-js-after',
+			'hooks.min.js',
+			'wp-hooks',
+			'elementor-frontend-js-before',
+			'elementor-pro-frontend-js-before',
+			'elementor/assets/js/webpack.runtime.min.js',
+			'elementor/assets/js/frontend-modules.min.js',
+			'elementor/assets/js/frontend.min.js',
+			'elementor-pro/assets/js/frontend.min.js',
+			'elementor-pro/assets/js/elements-handlers.min.js',
+			'jquery.smartmenus.min.js',
+			'ekit-menu',
+			'ekit-core',
+			'ekit-nav-menu',
+			'ekit-back-to-top',
+			'advanced-slider.js',
+			'back-to-top.js',
+			'elementskit/widgets/init/assets/js/widgets/core.js',
+			'elementskit-lite/widgets/init/assets/js/widgets/core.js',
+			'elementskit-wrapper',
+			'bdt-uikit',
+			'element-pack-helper',
+			'ep-animated-heading',
+			'typed.min.js',
+			'morphext.min.js',
+			'SplitText.min.js',
+			'gsap',
+			'swiper',
+			'imagesloaded',
+			'e-sticky',
+			'wc-add-to-cart',
+		);
 		foreach ( $candidates as $token ) {
 			if ( false !== stripos( $html, $token ) ) {
 				$critical_js[] = $token;
 			}
 		}
+
+		$defer_js = $critical_js;
+
+		// Layer 2: Structural inline dependency detection (<script id="HANDLE-js-before|after|extra">).
+		// Protects against ReferenceError in defer_js WITHOUT blocking analytics/tracking scripts from delay_js.
+		$tracking_skip = array( 'gtag', 'ga4', 'google_gtag', 'googlesitekit', 'analytics', 'gtm', 'fbq', 'pixel', 'clarity', 'hotjar', 'crisp', 'tawk', 'intercom', 'yandex', 'adsense' );
+		if ( preg_match_all( '/<script\b[^>]*\bid=["\']([a-z0-9\-_]+)-js-(?:before|after|extra)["\']/i', $html, $inline_matches ) ) {
+			foreach ( array_unique( $inline_matches[1] ) as $handle ) {
+				$handle = strtolower( trim( (string) $handle ) );
+				if ( '' === $handle || strlen( $handle ) < 3 ) {
+					continue;
+				}
+				$is_tracking = false;
+				foreach ( $tracking_skip as $tk ) {
+					if ( false !== strpos( $handle, $tk ) ) {
+						$is_tracking = true;
+						break;
+					}
+				}
+				if ( ! $is_tracking ) {
+					$defer_js[] = $handle;
+				}
+			}
+		}
+
+		// Layer 3: Generic interactive UI/slider/animation script pattern detection (works for custom/private JS).
+		$ui_patterns = array( 'swiper', 'slick', 'owl', 'splide', 'carousel', 'slider', 'typed', 'gsap', 'splittext', 'morphext', 'animated-heading', 'back-to-top', 'smartmenus', 'mega-menu', 'sticky', 'imagesloaded' );
+		if ( preg_match_all( '/<script\b[^>]+src=["\']([^"\']+\.js)(?:\?[^"\']*)?["\']/i', $html, $src_matches ) ) {
+			foreach ( array_unique( $src_matches[1] ) as $script_src ) {
+				$lower_src = strtolower( (string) $script_src );
+				foreach ( $ui_patterns as $pattern ) {
+					if ( false !== strpos( $lower_src, $pattern ) ) {
+						$base = basename( (string) wp_parse_url( $script_src, PHP_URL_PATH ) );
+						if ( '' !== $base ) {
+							$critical_js[] = $base;
+							$defer_js[]    = $base;
+						}
+						break;
+					}
+				}
+			}
+		}
+
+		$critical_js = array_values( array_unique( $critical_js ) );
+		$defer_js    = array_values( array_unique( $defer_js ) );
+		if ( ! empty( $defer_js ) ) {
+			$recommendations['defer_js_exclude'] = $defer_js;
+		}
 		if ( ! empty( $critical_js ) ) {
-			$recommendations['defer_js_exclude'] = $critical_js;
 			$recommendations['delay_js_exclude'] = $critical_js;
 			$findings[]                          = sprintf(
 				/* translators: %d: count of critical scripts protected. */
@@ -423,6 +573,66 @@ final class SiteAnalyzer {
 	}
 
 	/**
+	 * Collect representative public URLs for multi-page advanced scanning:
+	 * Homepage + 1 latest post + 1 page + 1 published item from EVERY public custom post type.
+	 *
+	 * @return array<string, string> Map of label => URL (capped at 8 to stay fast).
+	 */
+	private function get_scan_urls() {
+		$urls = array();
+		if ( function_exists( 'home_url' ) ) {
+			$urls['home'] = home_url( '/' );
+		}
+
+		if ( ! function_exists( 'get_posts' ) || ! function_exists( 'get_permalink' ) ) {
+			return $urls;
+		}
+
+		$post_types = array( 'post', 'page' );
+		if ( function_exists( 'get_post_types' ) ) {
+			$cpts = get_post_types(
+				array(
+					'public'   => true,
+					'_builtin' => false,
+				),
+				'names'
+			);
+			if ( is_array( $cpts ) ) {
+				foreach ( $cpts as $cpt ) {
+					if ( 'attachment' !== $cpt && ! in_array( $cpt, $post_types, true ) ) {
+						$post_types[] = $cpt;
+					}
+				}
+			}
+		}
+
+		foreach ( $post_types as $pt ) {
+			if ( count( $urls ) >= 8 ) {
+				break;
+			}
+			$items = get_posts(
+				array(
+					'post_type'              => $pt,
+					'post_status'            => 'publish',
+					'posts_per_page'         => 1,
+					'fields'                 => 'ids',
+					'no_found_rows'          => true,
+					'update_post_meta_cache' => false,
+					'update_post_term_cache' => false,
+				)
+			);
+			if ( ! empty( $items[0] ) ) {
+				$link = get_permalink( (int) $items[0] );
+				if ( is_string( $link ) && '' !== $link && ! in_array( $link, $urls, true ) ) {
+					$urls[ $pt ] = $link;
+				}
+			}
+		}
+
+		return $urls;
+	}
+
+	/**
 	 * Fetch live page HTML bypassing Speedex cache using WordPress HTTP API.
 	 *
 	 * @param string $url Target page URL.
@@ -433,7 +643,7 @@ final class SiteAnalyzer {
 		$response = wp_remote_get(
 			$target,
 			array(
-				'timeout'     => 10,
+				'timeout'     => 6,
 				'redirection' => 3,
 				'sslverify'   => true,
 			)
