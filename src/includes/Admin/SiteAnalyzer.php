@@ -54,9 +54,11 @@ final class SiteAnalyzer {
 			'lazy_load_iframes'      => true,
 			'youtube_facade'         => true,
 			'perf_hints'             => true,
-			'add_missing_dimensions' => true,
-			'font_display_swap'      => true,
-			'disable_emojis'         => true,
+			'add_missing_dimensions'     => true,
+			'font_display_swap'          => true,
+			'font_display_swap_external' => true,
+			'remove_unused_preconnect'   => true,
+			'disable_emojis'             => true,
 			'disable_embeds'         => true,
 			'remove_jquery_migrate'  => true,
 			'hide_wp_version'        => true,
@@ -206,8 +208,9 @@ final class SiteAnalyzer {
 
 		// 3. Detect render-blocking scripts, third-party analytics/tag managers & Google Fonts.
 		if ( false !== stripos( $html, 'fonts.googleapis.com' ) || false !== stripos( $html, '.woff2' ) || false !== stripos( $html, '.ttf' ) ) {
-			$findings[] = __( 'Web fonts / icon fonts detected — font-display: swap recommended to prevent invisible text and CLS shifts.', 'speedex' );
-			$recommendations['font_display_swap'] = true;
+			$findings[]                                    = __( 'Web fonts / icon fonts detected — font-display: swap recommended to prevent invisible text and CLS shifts.', 'speedex' );
+			$recommendations['font_display_swap']          = true;
+			$recommendations['font_display_swap_external'] = true;
 		}
 
 		$third_party_heavy = array( 'googletagmanager.com', 'google-analytics.com', 'connect.facebook.net', 'clarity.ms', 'hotjar.com' );
@@ -218,7 +221,8 @@ final class SiteAnalyzer {
 					__( 'Heavy third-party script detected (%s) — Delay JavaScript Until Interaction recommended to cut TBT.', 'speedex' ),
 					$tp_host
 				);
-				$recommendations['delay_js'] = true;
+				$recommendations['delay_js']                 = true;
+				$recommendations['remove_unused_preconnect'] = true;
 				break;
 			}
 		}

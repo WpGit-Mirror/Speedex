@@ -230,6 +230,11 @@ final class Settings {
 				'default' => array(),
 				'filter'  => 'origin',
 			),
+			'preload_fonts'              => array(
+				'type'    => 'list',
+				'default' => array(),
+				'filter'  => 'asset',
+			),
 
 			// Media, LCP & CLS.
 			'lazy_load_images'           => array(

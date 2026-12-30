@@ -108,6 +108,28 @@ final class ScriptOptimizer {
 	}
 
 	/**
+	 * Determine whether a raw <script> tag matches any configured selected handle or URL fragment.
+	 *
+	 * @param string             $tag_html Original <script> tag HTML.
+	 * @param array<int, string> $selected Handles or partial URL substrings selected by the admin.
+	 * @return bool
+	 */
+	public function matches_selected_tag( $tag_html, array $selected ) {
+		if ( empty( $selected ) ) {
+			return false;
+		}
+
+		foreach ( $selected as $pattern ) {
+			$pattern = trim( (string) $pattern );
+			if ( '' !== $pattern && false !== stripos( $tag_html, $pattern ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
 	 * Check whether a <script> tag must be left untouched.
 	 *
 	 * @param string             $tag_html Original <script> tag HTML.

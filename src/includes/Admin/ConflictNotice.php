@@ -67,6 +67,11 @@ final class ConflictNotice {
 	);
 
 	/**
+	 * Nonce action used when replacing a leftover foreign advanced-cache.php drop-in.
+	 */
+	const REPLACE_DROPIN_NONCE_ACTION = 'speedex_replace_foreign_dropin';
+
+	/**
 	 * Register admin notice and dismiss hooks.
 	 *
 	 * @return void
@@ -74,6 +79,7 @@ final class ConflictNotice {
 	public function register_hooks() {
 		add_action( 'admin_notices', array( $this, 'render_notice' ) );
 		add_action( 'admin_post_' . self::DISMISS_NONCE_ACTION, array( $this, 'handle_dismiss' ) );
+		add_action( 'admin_post_' . self::REPLACE_DROPIN_NONCE_ACTION, array( $this, 'handle_replace_dropin' ) );
 	}
 
 	/**
@@ -154,7 +160,12 @@ final class ConflictNotice {
 			self::DISMISS_NONCE_ACTION
 		);
 
-		$plugins_url = admin_url( 'plugins.php' );
+		$plugins_url      = admin_url( 'plugins.php' );
+		$has_foreign_only = $this->has_foreign_advanced_cache() && 1 === count( $conflicts );
+		$replace_url      = wp_nonce_url(
+			admin_url( 'admin-post.php?action=' . self::REPLACE_DROPIN_NONCE_ACTION ),
+			self::REPLACE_DROPIN_NONCE_ACTION
+		);
 		?>
 		<div class="notice notice-warning is-dismissible speedex-conflict-notice">
 			<p>
@@ -164,6 +175,10 @@ final class ConflictNotice {
 			<p>
 				<strong><?php echo esc_html__( 'Detected:', 'speedex' ); ?></strong>
 				<?php echo esc_html( implode( ', ', $conflicts ) ); ?>
+				<?php if ( $has_foreign_only ) : ?>
+					&nbsp;|&nbsp;
+					<a href="<?php echo esc_url( $replace_url ); ?>"><strong><?php echo esc_html__( 'Replace leftover advanced-cache.php', 'speedex' ); ?></strong></a>
+				<?php endif; ?>
 				&nbsp;|&nbsp;
 				<a href="<?php echo esc_url( $plugins_url ); ?>"><?php echo esc_html__( 'Manage Plugins', 'speedex' ); ?></a>
 				&nbsp;|&nbsp;
@@ -196,6 +211,40 @@ final class ConflictNotice {
 
 		$referer = wp_get_referer();
 		wp_safe_redirect( $referer ? $referer : admin_url( 'plugins.php' ) );
+		exit;
+	}
+
+	/**
+	 * Explicitly replace a leftover foreign advanced-cache.php drop-in with Speedex's own drop-in.
+	 * Only runs when requested by an administrator with valid nonce.
+	 *
+	 * @return void
+	 */
+	public function handle_replace_dropin() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have permission to perform this action.', 'speedex' ) );
+		}
+
+		check_admin_referer( self::REPLACE_DROPIN_NONCE_ACTION );
+
+		if ( defined( 'WP_CONTENT_DIR' ) && defined( 'SPEEDEX_CACHE_DIR' ) ) {
+			$installer = new Installer();
+			$dropin    = WP_CONTENT_DIR . '/advanced-cache.php';
+			$settings  = new \Speedex\Settings();
+			if ( ! empty( $settings->get( 'page_cache', false ) ) ) {
+				$ttl = max( 60, (int) $settings->get( 'cache_lifespan', 10 ) * 3600 );
+				$installer->install( $dropin, SPEEDEX_CACHE_DIR, $ttl, true );
+				$installer->enable_wp_cache();
+			} elseif ( function_exists( 'WP_Filesystem' ) ) {
+				global $wp_filesystem;
+				if ( WP_Filesystem() && $wp_filesystem && $wp_filesystem->exists( $dropin ) ) {
+					$wp_filesystem->delete( $dropin );
+				}
+			}
+		}
+
+		$referer = wp_get_referer();
+		wp_safe_redirect( $referer ? $referer : admin_url( 'admin.php?page=speedex' ) );
 		exit;
 	}
 

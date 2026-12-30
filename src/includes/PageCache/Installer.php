@@ -114,11 +114,17 @@ final class Installer {
 			"\theader( 'X-Speedex-Cache: HIT' );",
 			'}',
 			'',
-			"\$speedex_accept = isset( \$_SERVER['HTTP_ACCEPT_ENCODING'] ) ? (string) \$_SERVER['HTTP_ACCEPT_ENCODING'] : '';",
-			"if ( false !== stripos( \$speedex_accept, 'gzip' ) && is_file( \$speedex_target . '.gz' ) && is_readable( \$speedex_target . '.gz' ) ) {",
-			"\tif ( ! headers_sent() ) {",
-			"\t\theader( 'Content-Encoding: gzip' );",
-			"\t\theader( 'Vary: Accept-Encoding' );",
+			"\$speedex_accept   = isset( \$_SERVER['HTTP_ACCEPT_ENCODING'] ) ? (string) \$_SERVER['HTTP_ACCEPT_ENCODING'] : '';",
+			"\$speedex_zlib     = strtolower( trim( (string) ini_get( 'zlib.output_compression' ) ) );",
+			"\$speedex_zlib_on  = ( '' !== \$speedex_zlib && '0' !== \$speedex_zlib && 'off' !== \$speedex_zlib );",
+			"\$speedex_handlers = function_exists( 'ob_list_handlers' ) ? ob_list_handlers() : array();",
+			"\$speedex_ob_gz    = is_array( \$speedex_handlers ) && in_array( 'ob_gzhandler', \$speedex_handlers, true );",
+			"if ( ! headers_sent() && ! \$speedex_zlib_on && ! \$speedex_ob_gz && false !== stripos( \$speedex_accept, 'gzip' ) && is_file( \$speedex_target . '.gz' ) && is_readable( \$speedex_target . '.gz' ) ) {",
+			"\theader( 'Content-Encoding: gzip' );",
+			"\theader( 'Vary: Accept-Encoding' );",
+			"\t\$speedex_gz_size = filesize( \$speedex_target . '.gz' );",
+			"\tif ( false !== \$speedex_gz_size ) {",
+			"\t\theader( 'Content-Length: ' . \$speedex_gz_size );",
 			"\t}",
 			"\treadfile( \$speedex_target . '.gz' );",
 			"\texit;",
@@ -140,13 +146,13 @@ final class Installer {
 	 * @param int    $ttl_seconds Default cache TTL in seconds.
 	 * @return bool True on success, false if refused or write failed.
 	 */
-	public function install( $dropin_path, $base_dir, $ttl_seconds = 36000 ) {
+	public function install( $dropin_path, $base_dir, $ttl_seconds = 36000, $force_replace = false ) {
 		$filesystem = $this->get_filesystem();
 		if ( null === $filesystem ) {
 			return false;
 		}
 
-		if ( $filesystem->exists( $dropin_path ) ) {
+		if ( ! $force_replace && $filesystem->exists( $dropin_path ) ) {
 			$existing = (string) $filesystem->get_contents( $dropin_path );
 			if ( ! $this->is_speedex_dropin( $existing ) ) {
 				return false;

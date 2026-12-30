@@ -109,14 +109,15 @@ final class HtmlPipeline {
 			$html = $fonts->remove_unused_preconnect_hints( $html, $delay_js_active );
 		}
 
-		$preconnect   = (array) $this->settings->get( 'preconnect_domains', array() );
-		$dns_prefetch = (array) $this->settings->get( 'dns_prefetch_domains', array() );
+		$preconnect    = (array) $this->settings->get( 'preconnect_domains', array() );
+		$dns_prefetch  = (array) $this->settings->get( 'dns_prefetch_domains', array() );
+		$preload_fonts = (array) $this->settings->get( 'preload_fonts', array() );
 
 		if ( $remove_unused ) {
 			$preconnect = $fonts->filter_preconnect_origins( $preconnect, $delay_js_active );
 		}
 
-		$hints = $fonts->build_resource_hints( $preconnect, $dns_prefetch );
+		$hints = $fonts->build_resource_hints( $preconnect, $dns_prefetch, $preload_fonts );
 		if ( ! empty( $hints ) ) {
 			$html = $this->inject_into_head( $html, implode( "\n", $hints ) );
 		}
@@ -256,9 +257,16 @@ final class HtmlPipeline {
 
 		if ( $this->settings->get( 'delay_js', false ) ) {
 			$delay_excludes = (array) $this->settings->get( 'delay_js_exclude', array() );
-			$delayed        = preg_replace_callback(
+			$delay_selected = (array) $this->settings->get( 'delay_selected', array() );
+			$delay_scope    = (string) $this->settings->get( 'delay_selected_scope', 'home' );
+			$apply_selected = ! empty( $delay_selected ) && ( 'site' === $delay_scope || ( function_exists( 'is_front_page' ) && is_front_page() ) );
+
+			$delayed = preg_replace_callback(
 				'/<script\b[^>]*>.*?<\/script>/is',
-				static function ( $match ) use ( $script_opt, $delay_excludes ) {
+				static function ( $match ) use ( $script_opt, $delay_excludes, $delay_selected, $apply_selected ) {
+					if ( $apply_selected && ! $script_opt->matches_selected_tag( $match[0], $delay_selected ) ) {
+						return $match[0];
+					}
 					return $script_opt->apply_delay( $match[0], $delay_excludes );
 				},
 				$html

@@ -1,8 +1,8 @@
 <?php
 /**
- * Plugin Name:       Speedex
+ * Plugin Name:       Speedex – Cache, Speed & Core Web Vitals
  * Plugin URI:        https://wordpress.org/plugins/speedex/
- * Description:       Free, open-source caching and Core Web Vitals optimization for WordPress with full LiteSpeed, Apache, and Nginx support.
+ * Description:       Fast, free cache and speed plugin for LiteSpeed, Apache & Nginx. Boost Core Web Vitals, WebP/AVIF, lazy load, and database cleanup.
  * Version:           1.0.0
  * Requires at least: 5.8
  * Requires PHP:      7.4

@@ -231,12 +231,21 @@ final class PageCacheManager {
 					if ( ! headers_sent() ) {
 						header( 'Content-Type: text/html; charset=UTF-8' );
 						header( 'X-Speedex-Cache: HIT' );
+						if ( $this->settings->get( 'cache_samples', false ) ) {
+							header( 'Server-Timing: speedex;desc="hit"' );
+						}
 					}
-					$accept = isset( $_SERVER['HTTP_ACCEPT_ENCODING'] ) ? (string) sanitize_text_field( wp_unslash( $_SERVER['HTTP_ACCEPT_ENCODING'] ) ) : '';
-					if ( false !== stripos( $accept, 'gzip' ) && is_file( $target . '.gz' ) && is_readable( $target . '.gz' ) ) {
-						if ( ! headers_sent() ) {
-							header( 'Content-Encoding: gzip' );
-							header( 'Vary: Accept-Encoding' );
+					$accept   = isset( $_SERVER['HTTP_ACCEPT_ENCODING'] ) ? (string) sanitize_text_field( wp_unslash( $_SERVER['HTTP_ACCEPT_ENCODING'] ) ) : '';
+					$zlib_raw = strtolower( trim( (string) ini_get( 'zlib.output_compression' ) ) );
+					$zlib_on  = ( '' !== $zlib_raw && '0' !== $zlib_raw && 'off' !== $zlib_raw );
+					$handlers = function_exists( 'ob_list_handlers' ) ? ob_list_handlers() : array();
+					$ob_gz    = is_array( $handlers ) && in_array( 'ob_gzhandler', $handlers, true );
+					if ( ! headers_sent() && ! $zlib_on && ! $ob_gz && false !== stripos( $accept, 'gzip' ) && is_file( $target . '.gz' ) && is_readable( $target . '.gz' ) ) {
+						header( 'Content-Encoding: gzip' );
+						header( 'Vary: Accept-Encoding' );
+						$gz_size = filesize( $target . '.gz' );
+						if ( false !== $gz_size ) {
+							header( 'Content-Length: ' . $gz_size );
 						}
 						readfile( $target . '.gz' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile -- Streams pre-compressed local static cache file.
 						exit;
@@ -249,6 +258,9 @@ final class PageCacheManager {
 
 		if ( ! headers_sent() ) {
 			header( 'X-Speedex-Cache: MISS' );
+			if ( $this->settings->get( 'cache_samples', false ) ) {
+				header( 'Server-Timing: speedex;desc="miss"' );
+			}
 		}
 
 		ob_start(

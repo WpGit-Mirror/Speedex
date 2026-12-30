@@ -1,6 +1,6 @@
-=== Speedex ===
+=== Speedex – Cache, Speed & Core Web Vitals ===
 Contributors: wpgit
-Tags: cache, performance, pagespeed, optimization, core-web-vitals
+Tags: cache, page cache, performance, speed, core web vitals
 Requires at least: 5.8
 Tested up to: 7.2
 Requires PHP: 7.4
@@ -8,11 +8,13 @@ Stable tag: 1.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Free, open-source WordPress caching and Core Web Vitals optimization with full LiteSpeed, Apache, and Nginx support.
+Fast, free cache and speed plugin for LiteSpeed, Apache & Nginx. Boost Core Web Vitals, WebP/AVIF, lazy load, and database cleanup.
 
 == Description ==
 
-Speedex is a completely free, lightweight, and open-source caching and performance optimization plugin for WordPress. It combines a simple, accessible admin experience with multi-server caching support for **LiteSpeed**, **Apache**, and **Nginx**, while targeting every major **PageSpeed Insights** and **Core Web Vitals** metric (`LCP`, `INP`, `TBT`, `CLS`, `FCP`, and `TTFB`).
+Speedex is a fast, lightweight, and completely free WordPress caching and performance optimization plugin built to improve your real-world loading speed and Core Web Vitals (LCP, INP, TBT, CLS, FCP, and TTFB) — without paid locks, tracking, or complicated setup.
+
+Whether your site runs on LiteSpeed, OpenLiteSpeed, Apache, or Nginx, Speedex automatically detects your server and delivers cached pages instantly with native headers and clean, reversible rules. Everything is controlled from a clean, accessible, RTL/LTR-ready dashboard with smart one-click site analysis.
 
 Key design principles:
 

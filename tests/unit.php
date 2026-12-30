@@ -772,5 +772,23 @@ speedex_assert( is_string( $cfg_removed ) && false === strpos( $cfg_removed, 'WP
 $cfg_foreign   = $cfg_installer->remove_wp_cache_content( "<?php\ndefine( 'WP_CACHE', true );\n" );
 speedex_assert( null === $cfg_foreign, 'remove_wp_cache_content never touches user-managed WP_CACHE' );
 
+$dropin_src = $cfg_installer->build_dropin( '/tmp/speedex-cache', 3600 );
+speedex_assert( false !== strpos( $dropin_src, 'zlib.output_compression' ), 'drop-in guards against zlib double-gzip' );
+speedex_assert( false !== strpos( $dropin_src, 'ob_gzhandler' ), 'drop-in guards against ob_gzhandler double-gzip' );
+speedex_assert( false !== strpos( $dropin_src, 'Content-Length: ' ), 'drop-in sends Content-Length header with gzip payload' );
+
+// --- New module checks: preload_fonts & delay_selected ---
+$pf_defaults = \Speedex\Settings::defaults();
+speedex_assert( array_key_exists( 'preload_fonts', $pf_defaults ) && is_array( $pf_defaults['preload_fonts'] ), 'preload_fonts setting exists in schema' );
+$pf_tags = ( new \Speedex\Optimize\FontsAndHints() )->build_resource_hints( array(), array(), array( 'https://example.com/fonts/main.woff2' ) );
+speedex_assert( 1 === count( $pf_tags ) && false !== strpos( $pf_tags[0], 'as="font"' ) && false !== strpos( $pf_tags[0], 'font/woff2' ), 'build_resource_hints emits WOFF2 font preload tag' );
+$sel_opt = new \Speedex\Optimize\ScriptOptimizer();
+speedex_assert( true === $sel_opt->matches_selected_tag( '<script src="https://www.googletagmanager.com/gtag/js"></script>', array( 'googletagmanager' ) ), 'matches_selected_tag matches selected script' );
+speedex_assert( false === $sel_opt->matches_selected_tag( '<script src="/theme/main.js"></script>', array( 'googletagmanager' ) ), 'matches_selected_tag ignores non-selected script' );
+
+$snippet_code = strtolower( "\$table = \$wpdb->prefix . 'dy_call_clicks';" );
+speedex_assert( true === $o_scanner->is_table_referenced_in_snippets( 'dydbsec_dy_call_clicks', 'dydbsec_', $snippet_code ), 'Table referenced in snippet is protected' );
+speedex_assert( false === $o_scanner->is_table_referenced_in_snippets( 'dydbsec_old_unused_tbl', 'dydbsec_', $snippet_code ), 'Unreferenced table after snippet deletion is not protected' );
+
 echo "UNIT TESTS: {$passed} passed, {$failed} failed.\n";
 exit( $failed > 0 ? 1 : 0 );

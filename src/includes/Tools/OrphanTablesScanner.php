@@ -250,6 +250,87 @@ final class OrphanTablesScanner {
 	}
 
 	/**
+	 * Collect source code from existing snippets (both active and inactive) across WPCode,
+	 * Code Snippets, and the active theme's functions.php to avoid flagging in-use custom tables.
+	 *
+	 * @return string Combined lowercase snippet source blob.
+	 */
+	public function get_active_snippet_sources() {
+		$sources = array();
+		$wpdb    = $this->wpdb;
+
+		if ( null !== $wpdb && is_object( $wpdb ) ) {
+			// 1. WPCode Lite / Pro snippets (publish = active, draft/pending/private = inactive; trash excluded).
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Read-only snippet reference check inside admin orphan scanner.
+			$wpcode_rows = $wpdb->get_col(
+				$wpdb->prepare(
+					"SELECT post_content FROM {$wpdb->posts} WHERE post_type = %s AND post_status IN (%s, %s, %s, %s)",
+					'wpcode',
+					'publish',
+					'draft',
+					'pending',
+					'private'
+				)
+			);
+			if ( is_array( $wpcode_rows ) ) {
+				foreach ( $wpcode_rows as $code ) {
+					$sources[] = (string) $code;
+				}
+			}
+
+			// 2. Code Snippets plugin table (active = 1 or inactive = 0; only if table exists).
+			$snippets_table = (string) $wpdb->prefix . 'snippets';
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Checking optional snippets table existence.
+			$exists = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $snippets_table ) );
+			if ( $exists === $snippets_table ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Validated table name derived from $wpdb->prefix.
+				$snippet_rows = $wpdb->get_col( "SELECT code FROM `{$snippets_table}`" );
+				if ( is_array( $snippet_rows ) ) {
+					foreach ( $snippet_rows as $code ) {
+						$sources[] = (string) $code;
+					}
+				}
+			}
+		}
+
+		// 3. Active theme functions.php (capped at 256 KB).
+		if ( function_exists( 'get_stylesheet_directory' ) ) {
+			$fn_file = trailingslashit( get_stylesheet_directory() ) . 'functions.php';
+			if ( is_file( $fn_file ) && is_readable( $fn_file ) ) {
+				$size = filesize( $fn_file );
+				if ( false !== $size && $size <= 262144 ) {
+					// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Read-only local theme functions.php check.
+					$sources[] = (string) file_get_contents( $fn_file );
+				}
+			}
+		}
+
+		return strtolower( implode( "\n", $sources ) );
+	}
+
+	/**
+	 * Check whether a table name or suffix is referenced in existing snippet or theme code.
+	 *
+	 * @param string $table         Full table name.
+	 * @param string $prefix        WordPress table prefix.
+	 * @param string $snippet_blob  Lowercased combined snippet source blob.
+	 * @return bool
+	 */
+	public function is_table_referenced_in_snippets( $table, $prefix, $snippet_blob ) {
+		if ( '' === $snippet_blob || '' === $table || '' === $prefix || 0 !== strpos( $table, $prefix ) ) {
+			return false;
+		}
+
+		$full_lower = strtolower( (string) $table );
+		$suffix     = strtolower( substr( (string) $table, strlen( (string) $prefix ) ) );
+		if ( '' === $suffix || strlen( $suffix ) < 3 ) {
+			return false;
+		}
+
+		return false !== strpos( $snippet_blob, $full_lower ) || false !== strpos( $snippet_blob, $suffix );
+	}
+
+	/**
 	 * Scan WordPress-prefixed tables and group candidates for manual admin review.
 	 *
 	 * @return array<string, array<int, array<string, mixed>>>
@@ -268,6 +349,7 @@ final class OrphanTablesScanner {
 		$prefix          = (string) $wpdb->prefix;
 		$like            = $wpdb->esc_like( $prefix ) . '%';
 		$installed_slugs = $this->get_installed_plugin_slugs();
+		$snippet_blob    = $this->get_active_snippet_sources();
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$rows = $wpdb->get_results(
@@ -291,6 +373,11 @@ final class OrphanTablesScanner {
 
 			$classification = $this->classify_table( $name, $prefix, $installed_slugs );
 			if ( 'core' === $classification['status'] || 'installed_plugin' === $classification['status'] ) {
+				continue;
+			}
+
+			// Exclude custom tables referenced in existing WPCode/Code Snippets snippets (active or inactive) or theme functions.php.
+			if ( 'unknown' === $classification['status'] && $this->is_table_referenced_in_snippets( $name, $prefix, $snippet_blob ) ) {
 				continue;
 			}
 

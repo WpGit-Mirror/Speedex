@@ -103,8 +103,8 @@ for (const hdr of requiredHeaders) {
 }
 
 // 5. Validate readme.txt basic PCP rules.
-if (!/^===\s*Speedex\s*===/m.test(readme)) {
-  fail('src/readme.txt missing "=== Speedex ===" title header');
+if (!/^===\s*Speedex(?:\s+[–—-].*)?\s*===/m.test(readme)) {
+  fail('src/readme.txt missing "=== Speedex ... ===" title header');
 }
 const tagsLine = (readme.match(/^Tags:\s*([^\r\n]+)/m) || [])[1] || '';
 const tags = tagsLine.split(',').map((t) => t.trim()).filter(Boolean);

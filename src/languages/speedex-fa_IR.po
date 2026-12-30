@@ -1781,3 +1781,75 @@ msgstr "جداول محافظت‌شده / ناشناس (فقط خواندنی)"
 #: includes/Admin/AdminPage.php
 msgid "These tables may belong to custom code, themes, or active plugins and cannot be deleted blindly from here."
 msgstr "این جداول ممکن است متعلق به کدهای سفارشی، قالب یا افزونه‌های فعال باشند و از این بخش قابل حذف نیستند."
+
+#: includes/Admin/ConflictNotice.php
+msgid "Replace leftover advanced-cache.php"
+msgstr "جایگزینی فایل باقی‌مانده advanced-cache.php"
+
+#: includes/Admin/AdminPage.php
+msgid "Logged-In User Cache"
+msgstr "کش کاربران واردشده"
+
+#: includes/Admin/AdminPage.php
+msgid "Cache Timing Header"
+msgstr "هدر زمان‌بندی کش"
+
+#: includes/Admin/AdminPage.php
+msgid "Lazy Load Iframes & Video"
+msgstr "بارگذاری تنبل iframe و ویدیو"
+
+#: includes/Admin/AdminPage.php
+msgid "Product Gallery Boost"
+msgstr "نمایش فوری تصویر محصول"
+
+#: includes/Admin/AdminPage.php
+msgid "Shop Assets on Shop Only"
+msgstr "فایل‌های فروشگاه فقط در فروشگاه"
+
+#: includes/Admin/AdminPage.php
+msgid "Show Cache Timing Header"
+msgstr "نمایش هدر زمان‌بندی کش (Server-Timing)"
+
+#: includes/Admin/AdminPage.php
+msgid "Emit a lightweight Server-Timing header (hit or miss) so you can inspect cache behavior in browser DevTools."
+msgstr "ارسال هدر سبک Server-Timing (وضعیت hit یا miss) برای بررسی عملکرد واقعی کش در تب Network مرورگر."
+
+#: includes/Admin/AdminPage.php
+msgid "Delay Only Selected Scripts"
+msgstr "تأخیر فقط برای اسکریپت‌های انتخابی"
+
+#: includes/Admin/AdminPage.php
+msgid "Optional: list specific script handles or URL fragments to delay (leave empty to delay all non-excluded scripts)."
+msgstr "اختیاری: فقط اسکریپت‌های نوشته‌شده در این کادر به تأخیر می‌افتند (اگر خالی باشد، تمام اسکریپت‌های غیرمستثنی به تأخیر می‌افتند)."
+
+#: includes/Admin/AdminPage.php
+msgid "Selected Scripts Scope"
+msgstr "محدوده اسکریپت‌های انتخابی"
+
+#: includes/Admin/AdminPage.php
+msgid "Choose whether the selected-scripts rule applies only on the homepage or across the entire site."
+msgstr "مشخص کنید این قانون فقط روی صفحه اصلی اجرا شود یا در کل صفحات سایت."
+
+#: includes/Admin/AdminPage.php
+msgid "Homepage only"
+msgstr "فقط صفحه اصلی"
+
+#: includes/Admin/AdminPage.php
+msgid "Entire site"
+msgstr "کل سایت"
+
+#: includes/Admin/AdminPage.php
+msgid "Preload Font Files (WOFF2)"
+msgstr "پیش‌بارگذاری فایل‌های فونت (WOFF2)"
+
+#: includes/Admin/AdminPage.php
+msgid "Direct URLs to critical WOFF2 fonts used above the fold to reduce text flash and layout shift (one URL per line)."
+msgstr "آدرس مستقیم فونت‌های مهم WOFF2 استفاده‌شده در بالای صفحه برای کاهش پرش متن و CLS (هر آدرس در یک خط)."
+
+#: includes/Admin/AdminPage.php
+msgid "Load Shop Assets Only on Shop Pages"
+msgstr "بارگذاری فایل‌های فروشگاه فقط در صفحات فروشگاه"
+
+#: includes/Admin/AdminPage.php
+msgid "Unload store styles and scripts outside shop, product, cart, checkout, and account pages."
+msgstr "حذف استایل‌ها و اسکریپت‌های فروشگاه در صفحاتی غیر از فروشگاه، محصول، سبد خرید، تسویه‌حساب و حساب کاربری."

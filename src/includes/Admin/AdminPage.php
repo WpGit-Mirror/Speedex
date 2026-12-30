@@ -162,6 +162,16 @@ final class AdminPage {
 				'tab'   => 'cache',
 				'field' => 'cache_preload',
 			),
+			'cache_logged_in'        => array(
+				'label' => __( 'Logged-In User Cache', 'speedex' ),
+				'tab'   => 'cache',
+				'field' => 'cache_logged_in',
+			),
+			'cache_samples'          => array(
+				'label' => __( 'Cache Timing Header', 'speedex' ),
+				'tab'   => 'cache',
+				'field' => 'cache_samples',
+			),
 			'minify_html'            => array(
 				'label' => __( 'Minify HTML', 'speedex' ),
 				'tab'   => 'assets',
@@ -187,6 +197,11 @@ final class AdminPage {
 				'tab'   => 'assets',
 				'field' => 'minify_js',
 			),
+			'combine_js'             => array(
+				'label' => __( 'Combine JavaScript', 'speedex' ),
+				'tab'   => 'assets',
+				'field' => 'combine_js',
+			),
 			'defer_js'               => array(
 				'label' => __( 'Defer JavaScript', 'speedex' ),
 				'tab'   => 'assets',
@@ -203,6 +218,12 @@ final class AdminPage {
 				'subtab' => 'media-lazy',
 				'field'  => 'lazy_load_images',
 			),
+			'lazy_load_iframes'      => array(
+				'label'  => __( 'Lazy Load Iframes & Video', 'speedex' ),
+				'tab'    => 'media',
+				'subtab' => 'media-lazy',
+				'field'  => 'lazy_load_iframes',
+			),
 			'serve_webp_avif'        => array(
 				'label'  => __( 'WebP / AVIF', 'speedex' ),
 				'tab'    => 'media',
@@ -214,15 +235,30 @@ final class AdminPage {
 				'tab'   => 'priority',
 				'field' => 'perf_hints',
 			),
+			'product_gallery_lcp'    => array(
+				'label' => __( 'Product Gallery Boost', 'speedex' ),
+				'tab'   => 'priority',
+				'field' => 'product_gallery_lcp',
+			),
 			'add_missing_dimensions' => array(
 				'label' => __( 'CLS Dimensions', 'speedex' ),
 				'tab'   => 'priority',
 				'field' => 'add_missing_dimensions',
 			),
+			'disable_google_fonts'   => array(
+				'label' => __( 'Disable Google Fonts', 'speedex' ),
+				'tab'   => 'priority',
+				'field' => 'disable_google_fonts',
+			),
 			'disable_emojis'         => array(
 				'label' => __( 'Disable Emojis', 'speedex' ),
 				'tab'   => 'tweaks',
 				'field' => 'disable_emojis',
+			),
+			'woo_disable_scripts'    => array(
+				'label' => __( 'Shop Assets on Shop Only', 'speedex' ),
+				'tab'   => 'tweaks',
+				'field' => 'woo_disable_scripts',
 			),
 		);
 	}
@@ -1487,6 +1523,7 @@ final class AdminPage {
 								$this->render_toggle( 'cache_mobile', __( 'Separate Mobile Cache', 'speedex' ), __( 'Store separate cache files for mobile visitors.', 'speedex' ), $values );
 								$this->render_toggle( 'cache_logged_in', __( 'Cache for Logged-In Users', 'speedex' ), __( 'Serve separate user-scoped cache files for logged-in members.', 'speedex' ), $values );
 								$this->render_toggle( 'cache_preload', __( 'Cache Preload', 'speedex' ), __( 'Warm public pages in bounded batches after purge.', 'speedex' ), $values );
+								$this->render_toggle( 'cache_samples', __( 'Show Cache Timing Header', 'speedex' ), __( 'Emit a lightweight Server-Timing header (hit or miss) so you can inspect cache behavior in browser DevTools.', 'speedex' ), $values );
 								$this->render_number( 'cache_lifespan', __( 'Cache Lifespan (hours)', 'speedex' ), 1, 720, $values, 'page_cache' );
 								?>
 							</div>
@@ -1572,6 +1609,18 @@ final class AdminPage {
 								$this->render_textarea( 'defer_js_exclude', __( 'Defer Exclusions', 'speedex' ), __( 'Script handle or URL that must run immediately (one per line).', 'speedex' ), "jquery-core\n/plugins/some-plugin/", $values, 'defer_js' );
 								$this->render_toggle( 'delay_js', __( 'Delay JavaScript Until Interaction', 'speedex' ), __( 'Wait for first user interaction (scroll, click, keypress) before loading scripts.', 'speedex' ), $values );
 								$this->render_textarea( 'delay_js_exclude', __( 'Delay Exclusions', 'speedex' ), __( 'Scripts or inline snippets that must never be delayed (one per line).', 'speedex' ), "jquery.min.js\njquery-ui-core", $values, 'delay_js' );
+								$this->render_textarea( 'delay_selected', __( 'Delay Only Selected Scripts', 'speedex' ), __( 'Optional: list specific script handles or URL fragments to delay (leave empty to delay all non-excluded scripts).', 'speedex' ), "googletagmanager\nclarity", $values, 'delay_js' );
+								$this->render_segmented(
+									'delay_selected_scope',
+									__( 'Selected Scripts Scope', 'speedex' ),
+									__( 'Choose whether the selected-scripts rule applies only on the homepage or across the entire site.', 'speedex' ),
+									array(
+										'home' => __( 'Homepage only', 'speedex' ),
+										'site' => __( 'Entire site', 'speedex' ),
+									),
+									$values,
+									'delay_js'
+								);
 								?>
 							</div>
 						</section>
@@ -1684,6 +1733,7 @@ final class AdminPage {
 								$this->render_toggle( 'remove_unused_preconnect', __( 'Remove Unused Preconnect Hints', 'speedex' ), __( 'Automatically skip preconnect hints for delayed third-party scripts (such as Google Tag Manager) when Delay JavaScript is active.', 'speedex' ), $values );
 								$this->render_textarea( 'preconnect_domains', __( 'Preconnect Domains', 'speedex' ), __( 'Important origins such as fonts or CDN (one URL per line).', 'speedex' ), "https://fonts.gstatic.com\nhttps://cdn.example.com", $values );
 								$this->render_textarea( 'dns_prefetch_domains', __( 'DNS Prefetch Domains', 'speedex' ), __( 'Lower-priority third-party origins (one URL per line).', 'speedex' ), 'https://www.googletagmanager.com', $values );
+								$this->render_textarea( 'preload_fonts', __( 'Preload Font Files (WOFF2)', 'speedex' ), __( 'Direct URLs to critical WOFF2 fonts used above the fold to reduce text flash and layout shift (one URL per line).', 'speedex' ), "https://example.com/wp-content/themes/theme/fonts/main.woff2", $values );
 								?>
 							</div>
 						</section>
@@ -1984,6 +2034,7 @@ final class AdminPage {
 								$this->render_toggle( 'disable_global_styles', __( 'Disable Global Styles', 'speedex' ), __( 'Remove theme.json global styles if unused.', 'speedex' ), $values );
 								$this->render_toggle( 'separate_block_assets', __( 'Load Block Styles Separately', 'speedex' ), __( 'Only enqueue CSS for blocks rendered on the current page.', 'speedex' ), $values );
 								$this->render_toggle( 'disable_google_maps', __( 'Disable Google Maps API', 'speedex' ), __( 'Dequeue Google Maps JS scripts (iframes are untouched).', 'speedex' ), $values );
+								$this->render_toggle( 'woo_disable_scripts', __( 'Load Shop Assets Only on Shop Pages', 'speedex' ), __( 'Unload store styles and scripts outside shop, product, cart, checkout, and account pages.', 'speedex' ), $values );
 								$this->render_toggle( 'woo_disable_cart_fragments', __( 'Disable WooCommerce Cart Fragments', 'speedex' ), __( 'Unload wc-cart-fragments outside cart/checkout pages.', 'speedex' ), $values );
 								?>
 							</div>
