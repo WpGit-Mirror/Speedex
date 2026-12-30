@@ -1,22 +1,56 @@
-# Speedex — افزونه کش و بهینه‌سازی سرعت وردپرس
+**English** | [فارسی](README.fa.md)
 
-**Speedex** یک افزونه کش و بهینه‌سازی عملکرد کاملاً **رایگان** و **متن‌باز** (`GPLv2 or later`) برای وردپرس است که با هدف ارائه بالاترین سرعت، ساده‌ترین تجربه کاربری و پوشش کامل معیارهای **PageSpeed Insights / Core Web Vitals** توسعه داده شده است.
+# Speedex — WordPress Caching & Performance Plugin
 
-## ویژگی‌های کلیدی
-- **سازگاری کامل با وب‌سرورها:**
-  - **LiteSpeed / OpenLiteSpeed:** هدرهای بومی `X-LiteSpeed-Cache-Control`, `X-LiteSpeed-Tag`, `X-LiteSpeed-Purge`, `X-LiteSpeed-Vary`
-  - **Apache:** قواعد اتمیک و برگشت‌پذیر `.htaccess` (`# BEGIN Speedex` / `# END Speedex`) برای Gzip/Brotli، کش مرورگر و کش صفحه
-  - **Nginx:** تولید کانفیگ آماده و بهینه `try_files` و کش مرورگر
-- **موتور کش فایل‌بیس:** `advanced-cache.php` drop-in با marker اختصاصی، پشتیبانی `.gz`، پاک‌سازی خودکار در انتشار/ویرایش، پیش‌بارگذاری دسته‌ای و استثنای خودکار ووکامرس و کاربران لاگین‌شده.
-- **بهینه‌سازی دارایی‌ها و Core Web Vitals:** مینیفای امن HTML/CSS/JS، ترکیب هوشمند، حذف/تعویق CSS استفاده‌نشده (`RUCSS`: `delay` / `async` / `remove`)، `Defer JS`، `Delay JS`، `Selected Scripts`، `font-display: swap` و Resource Hints.
-- **بهینه‌سازی رسانه، LCP و CLS:** Lazy Load تصاویر/`iframe`ها/پس‌زمینه CSS، `YouTube Facade`، `fetchpriority="high"` و بهینه‌سازی گالری محصول ووکامرس، تزریق ابعاد تصاویر محلی، سرو `AVIF/WebP`، بازنویسی اختیاری CDN، **تبدیل محلی خودکار و گروهی `WebP/AVIF`** (با WordPress Image Editor API) و **حذف گروهی فقط فایل‌های تبدیل‌شده توسط Speedex**.
-- **پایگاه داده و ابزارها:** پاک‌سازی کامل دیتابیس، تبدیل اختیاری **`MyISAM` → `InnoDB`**، اسکنر ایمن جداول افزونه‌های حذف‌شده (با محافظت از هسته و افزونه‌های فعال و غیرفعال)، **پشتیبان‌گیری و بازگردانی `.sql`** سازگار با phpMyAdmin، `Tweaks` کاهش سربار وردپرس، وضعیت `Object Cache` و دستورات **`WP-CLI`**.
-- **رابط کاربری ساده، RTL و ترجمه ۱۰۰٪ فارسی:** ۸ تب افقی در بالا، زیرتب‌های عمودی در بخش‌های چندتکه، باکس چسبان آمار/امتیاز، ذخیره یکپارچه AJAX همه تب‌ها، منوی نوار بالایی وردپرس و پیشخوان (`پاک‌سازی کش` / `تنظیمات`) و پوشش کامل ۱۰۰٪ فارسی (`fa_IR`).
-- **۱۰۰٪ رایگان و منطبق با قوانین مخزن وردپرس:** بدون کد مبهم‌شده، بدون قفل پولی، بدون ردیابی و بدون تبلیغات اجباری.
+**Speedex** is a completely **free**, **open-source** (`GPLv2 or later`) caching and Core Web Vitals optimization plugin for WordPress. It combines a modern, accessible admin experience with native multi-server support for **LiteSpeed / OpenLiteSpeed**, **Apache**, **Nginx**, and **PHP**.
 
-## وضعیت نسخه
-- **نسخه فعلی:** `0.7.3`
-- **نسخه هدف انتشار اولیه:** `1.0.0`
+## Key Features
 
-## مجوز
-این پروژه تحت مجوز **GPLv2 or later** منتشر می‌شود. متن کامل مجوز در فایل `LICENSE` قرار دارد.
+### Multi-Server Page Caching
+- **LiteSpeed / OpenLiteSpeed:** Native `X-LiteSpeed-Cache-Control`, `X-LiteSpeed-Tag`, `X-LiteSpeed-Purge`, and `X-LiteSpeed-Vary` headers.
+- **Apache:** Atomic, reversible `.htaccess` block (`# BEGIN Speedex` / `# END Speedex`) for Gzip/Brotli compression, long-lived browser caching, and static rules.
+- **Nginx:** Ready-to-copy server block configuration with `try_files` and browser caching.
+- **Automatic `WP_CACHE` & `advanced-cache.php`:** Managed safely via `WP_Filesystem` with unique markers (`/* Added by Speedex */` and `/* SPEEDEX_ADVANCED_CACHE_DROPIN */`), delivering instant `X-Speedex-Cache: HIT` + `gzip` responses before WordPress loads plugins or the database.
+- **Persistent Preload Queue:** Crawls the homepage, all public post types, and all public taxonomies with automatic lifecycle purge hooks and conflicting caching plugin detection.
+
+### Assets & Core Web Vitals Optimization
+- Safe **HTML**, **CSS**, and **JavaScript** minification and optional combination with granular exclusion lists.
+- **Remove Unused CSS (`RUCSS`)** with `Delay`, `Async`, and `Remove` modes plus `Safelist` selectors.
+- **Defer JavaScript** and **Delay JavaScript Until First Interaction** to reduce `INP` and `TBT`.
+- **`font-display: swap`** for both inline `@font-face` blocks and local font/icon stylesheets inside `WP_CONTENT_DIR` (cached locally, zero external requests).
+- **Remove Unused `preconnect` Hints** automatically for delayed third-party script origins when `Delay JavaScript` is active.
+- **LCP & CLS Optimization:** Hero image preload hints with `fetchpriority="high"`, WooCommerce product gallery boost, and local image/iframe dimension injection.
+
+### Media, Modern Images & CDN
+- Smart **Lazy Load** for images (with `exclude_first` and custom exclusions), iframes, CSS background images, and a lightweight **YouTube Facade**.
+- Built-in **`WebP` / `AVIF` Converter** powered by the **WordPress Image Editor API** (auto-on-upload, batch conversion, original preservation, and safe removal of exclusively Speedex-created files).
+- Optional **Pull-Zone CDN URL Rewriting** for static assets.
+
+### Database Tools & Utilities
+- Database cleanup cards and schedule (`Daily` / `Weekly` / `Monthly`).
+- Single and bulk **`MyISAM` to `InnoDB`** converter requiring explicit backup confirmation.
+- Protected **Orphan Table Scanner** (safeguards WordPress core tables, `actionscheduler_*`, and all active/inactive installed plugins; separates confirmed deleted-plugin tables from read-only unrecognized tables).
+- phpMyAdmin-compatible **`.sql` Backup Export**.
+- **Quick & Advanced Site Analyzer**, selective purge (`URL` / `Tag` / `Post ID` / `Category`), JSON import/export, one-click presets, troubleshooting tools (`?nospeedex=1`, `SPEEDEX_DISABLE`, Reset All Settings), and **`WP-CLI`** commands.
+
+### Admin Experience & Compliance
+- Modern, responsive, accessible **RTL/LTR** emerald admin panel with 8 sticky horizontal tabs, 12 vertical sub-tabs, sticky sidebar stats card (live SVG gauge, `Preload`, `Purge`, and `Save`), exact deep-linking, and sub-tab persistence after save.
+- **100% Free & WordPress.org Compliant:** `0` errors / `0` warnings on Plugin Check (PCP), zero obfuscation, zero paywalls, zero tracking, and zero forced branding.
+- English (`en_US`) primary language with complete Persian (`fa_IR`) localization support.
+
+## Installation
+
+1. Download **`Speedex.zip`** from the [Releases](https://github.com/WpGit-Mirror/Speedex/releases) page.
+2. In WordPress Admin, go to **Plugins > Add New > Upload Plugin**.
+3. Upload `Speedex.zip`, install, and click **Activate**.
+4. Open **Speedex > Dashboard**, run **Check Site**, and click **Apply Recommendations**.
+
+## Requirements
+
+- **WordPress:** `5.8+` (`6.5+` recommended for native `AVIF` support)
+- **PHP:** `7.4+` (tested up to `8.4`)
+- **Current Version:** `1.0.0`
+
+## License
+
+This project is licensed under the **GPLv2 or later**. See [LICENSE](LICENSE) for full details.
