@@ -357,7 +357,7 @@ final class Preload {
 			++$fetches;
 			++$did;
 
-			$sslverify = function_exists( 'apply_filters' ) ? (bool) apply_filters( 'https_local_ssl_verify', false ) : false;
+			$sslverify = function_exists( 'apply_filters' ) ? (bool) apply_filters( 'speedex_local_ssl_verify', false ) : false;
 			$response  = wp_remote_get(
 				$sitemap_url,
 				array(
@@ -610,7 +610,7 @@ final class Preload {
 		}
 
 		$ua        = $is_mobile ? self::UA_MOBILE : self::UA_DESKTOP;
-		$sslverify = function_exists( 'apply_filters' ) ? (bool) apply_filters( 'https_local_ssl_verify', false ) : false;
+		$sslverify = function_exists( 'apply_filters' ) ? (bool) apply_filters( 'speedex_local_ssl_verify', false ) : false;
 
 		$response = wp_remote_get(
 			$url,

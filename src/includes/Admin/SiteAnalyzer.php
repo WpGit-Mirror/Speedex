@@ -688,7 +688,7 @@ final class SiteAnalyzer {
 	 */
 	private function fetch_page_html( $url, $timeout = 10, &$error = '' ) {
 		$target    = function_exists( 'add_query_arg' ) ? add_query_arg( 'nospeedex', '1', $url ) : $url;
-		$sslverify = function_exists( 'apply_filters' ) ? (bool) apply_filters( 'https_local_ssl_verify', false ) : false;
+		$sslverify = function_exists( 'apply_filters' ) ? (bool) apply_filters( 'speedex_local_ssl_verify', false ) : false;
 		$response  = wp_remote_get(
 			$target,
 			array(
