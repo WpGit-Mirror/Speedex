@@ -817,6 +817,7 @@ $dropin_src = $cfg_installer->build_dropin( '/tmp/speedex-cache', 3600 );
 speedex_assert( false !== strpos( $dropin_src, 'zlib.output_compression' ), 'drop-in guards against zlib double-gzip' );
 speedex_assert( false !== strpos( $dropin_src, 'ob_gzhandler' ), 'drop-in guards against ob_gzhandler double-gzip' );
 speedex_assert( false !== strpos( $dropin_src, 'Content-Length: ' ), 'drop-in sends Content-Length header with gzip payload' );
+speedex_assert( false !== strpos( $dropin_src, "Content-Encoding: br" ) && false !== strpos( $dropin_src, "'.br'" ), 'drop-in supports pre-compressed Brotli (.br) before gzip' );
 
 // --- Purge wildcard prefix tests ---
 $purge_obj = new \Speedex\PageCache\Purge();

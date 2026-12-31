@@ -318,6 +318,12 @@ final class HtmlPipeline {
 			$html = $this->inject_before_body_end( $html, '<script src="' . $src . '" defer data-no-optimize="1"></script>' ); // phpcs:ignore WordPress.WP.EnqueuedResources.NonEnqueuedScript -- Output-buffered delay-js runtime.
 		}
 
+		if ( $this->settings->get( 'prefetch_links', true ) && defined( 'SPEEDEX_URL' ) ) {
+			$ver  = defined( 'SPEEDEX_VERSION' ) ? SPEEDEX_VERSION : '1.0.0';
+			$src  = function_exists( 'esc_url' ) ? esc_url( SPEEDEX_URL . 'assets/js/prefetch.js?ver=' . rawurlencode( $ver ) ) : SPEEDEX_URL . 'assets/js/prefetch.js';
+			$html = $this->inject_before_body_end( $html, '<script src="' . $src . '" defer data-no-optimize="1"></script>' ); // phpcs:ignore WordPress.WP.EnqueuedResources.NonEnqueuedScript -- Lightweight link prefetch runtime.
+		}
+
 		return $html;
 	}
 

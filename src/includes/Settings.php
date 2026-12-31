@@ -81,9 +81,13 @@ final class Settings {
 			),
 			'cache_lifespan'             => array(
 				'type'    => 'int',
-				'default' => 10,
+				'default' => 1,
 				'min'     => 1,
 				'max'     => 720,
+			),
+			'prefetch_links'             => array(
+				'type'    => 'bool',
+				'default' => true,
 			),
 			'cache_exclude_urls'         => array(
 				'type'    => 'list',

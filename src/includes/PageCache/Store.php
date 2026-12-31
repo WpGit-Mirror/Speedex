@@ -40,10 +40,18 @@ final class Store {
 		}
 
 		$written = (bool) $filesystem->put_contents( $file_path, $html, FS_CHMOD_FILE );
-		if ( $written && $write_gzip && function_exists( 'gzencode' ) ) {
-			$compressed = gzencode( $html, 6 );
-			if ( false !== $compressed ) {
-				$filesystem->put_contents( $file_path . '.gz', $compressed, FS_CHMOD_FILE );
+		if ( $written && $write_gzip ) {
+			if ( function_exists( 'brotli_compress' ) ) {
+				$br_compressed = brotli_compress( $html, 5 );
+				if ( is_string( $br_compressed ) && '' !== $br_compressed ) {
+					$filesystem->put_contents( $file_path . '.br', $br_compressed, FS_CHMOD_FILE );
+				}
+			}
+			if ( function_exists( 'gzencode' ) ) {
+				$compressed = gzencode( $html, 6 );
+				if ( false !== $compressed ) {
+					$filesystem->put_contents( $file_path . '.gz', $compressed, FS_CHMOD_FILE );
+				}
 			}
 		}
 

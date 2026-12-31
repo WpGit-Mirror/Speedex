@@ -1904,7 +1904,7 @@ msgid "Please confirm you have taken a backup before deleting tables."
 msgstr ""
 
 #: includes/Admin/AdminPage.php
-msgid "Live stats refresh automatically every 10 seconds while this tab is open."
+msgid "Live stats refresh automatically every 30 seconds while this tab is open."
 msgstr ""
 
 msgid "This server does not support %s encoding via GD or Imagick."
@@ -2091,4 +2091,12 @@ msgstr ""
 
 #: includes/Admin/AdminPage.php
 msgid "Enter one item per line. For URLs, use an exact address (e.g. https://example.com/blog/) to purge only that page, or end with /* (e.g. https://example.com/blog/*) to purge that page and all pages under it."
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Instant Link Prefetch (Hover)"
+msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Preload internal links on hover or touch so navigating between cached pages feels instant."
 msgstr ""

@@ -73,7 +73,7 @@ final class Purge {
 				if ( '' === $path ) {
 					continue;
 				}
-				foreach ( array( $path, $path . '.gz' ) as $candidate ) {
+				foreach ( array( $path, $path . '.gz', $path . '.br' ) as $candidate ) {
 					if ( $filesystem->exists( $candidate ) && $filesystem->delete( $candidate ) ) {
 						++$deleted;
 					}

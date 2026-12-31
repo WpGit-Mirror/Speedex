@@ -616,18 +616,33 @@ final class AdminPage {
 	 * @return array<string, string>
 	 */
 	private function format_cache_stats_payload() {
-		$cache         = $this->get_cache_stats();
-		$media_counts  = $this->get_media_counts();
-		$myisam_count  = 0;
-		$orphan_count  = 0;
-		global $wpdb;
-		if ( isset( $wpdb ) && is_object( $wpdb ) ) {
-			$db_opt         = new DatabaseOptimizer( $wpdb, $this->settings );
-			$myisam_count   = count( $db_opt->get_myisam_tables() );
-			$orphan_scanner = new \Speedex\Tools\OrphanTablesScanner( $wpdb );
-			$orphan_groups  = $orphan_scanner->scan();
-			$orphan_count   = count( $orphan_groups['known_deleted'] );
+		$cache     = $this->get_cache_stats();
+		$heavy_key = 'speedex_overview_heavy_stats';
+		$heavy     = function_exists( 'get_transient' ) ? get_transient( $heavy_key ) : false;
+
+		if ( ! is_array( $heavy ) ) {
+			$media_counts = $this->get_media_counts();
+			$myisam_count = 0;
+			$orphan_count = 0;
+			global $wpdb;
+			if ( isset( $wpdb ) && is_object( $wpdb ) ) {
+				$db_opt         = new DatabaseOptimizer( $wpdb, $this->settings );
+				$myisam_count   = count( $db_opt->get_myisam_tables() );
+				$orphan_scanner = new \Speedex\Tools\OrphanTablesScanner( $wpdb );
+				$orphan_groups  = $orphan_scanner->scan();
+				$orphan_count   = count( $orphan_groups['known_deleted'] );
+			}
+			$heavy = array(
+				'needs_convert' => (int) $media_counts['needs_convert'],
+				'modern_format' => (int) $media_counts['modern_format'],
+				'myisam_count'  => (int) $myisam_count,
+				'orphan_count'  => (int) $orphan_count,
+			);
+			if ( function_exists( 'set_transient' ) ) {
+				set_transient( $heavy_key, $heavy, 60 );
+			}
 		}
+
 		$last_modified = $cache['last_modified'] > 0
 			? sprintf(
 				/* translators: %s: human-readable time difference. */
@@ -641,10 +656,10 @@ final class AdminPage {
 			'size'          => (string) size_format( (int) $cache['size_bytes'], 1 ),
 			'last_modified' => $last_modified,
 			'queue_count'   => number_format_i18n( (int) $cache['queue_count'] ),
-			'needs_convert' => number_format_i18n( (int) $media_counts['needs_convert'] ),
-			'modern_format' => number_format_i18n( (int) $media_counts['modern_format'] ),
-			'myisam_count'  => number_format_i18n( (int) $myisam_count ),
-			'orphan_count'  => number_format_i18n( (int) $orphan_count ),
+			'needs_convert' => number_format_i18n( (int) $heavy['needs_convert'] ),
+			'modern_format' => number_format_i18n( (int) $heavy['modern_format'] ),
+			'myisam_count'  => number_format_i18n( (int) $heavy['myisam_count'] ),
+			'orphan_count'  => number_format_i18n( (int) $heavy['orphan_count'] ),
 		);
 	}
 
@@ -2106,7 +2121,7 @@ final class AdminPage {
 								<p class="speedex-card-desc">
 									<?php esc_html_e( 'Live summary of pages and compressed files currently stored by Speedex.', 'speedex' ); ?>
 									<br>
-									<small><?php esc_html_e( 'Live stats refresh automatically every 10 seconds while this tab is open.', 'speedex' ); ?></small>
+									<small><?php esc_html_e( 'Live stats refresh automatically every 30 seconds while this tab is open.', 'speedex' ); ?></small>
 								</p>
 								<div class="speedex-metrics-grid">
 									<div class="speedex-metric-tile">
@@ -2227,6 +2242,7 @@ final class AdminPage {
 								$this->render_toggle( 'cache_mobile', __( 'Separate Mobile Cache', 'speedex' ), __( 'Store separate cache files for mobile visitors.', 'speedex' ), $values );
 								$this->render_toggle( 'cache_logged_in', __( 'Cache for Logged-In Users', 'speedex' ), __( 'Serve separate user-scoped cache files for logged-in members.', 'speedex' ), $values );
 								$this->render_toggle( 'cache_preload', __( 'Cache Preload', 'speedex' ), __( 'Warm public pages in bounded batches after purge.', 'speedex' ), $values );
+								$this->render_toggle( 'prefetch_links', __( 'Instant Link Prefetch (Hover)', 'speedex' ), __( 'Preload internal links on hover or touch so navigating between cached pages feels instant.', 'speedex' ), $values );
 								$this->render_toggle( 'cache_samples', __( 'Show Cache Timing Header', 'speedex' ), __( 'Emit a lightweight Server-Timing header (hit or miss) so you can inspect cache behavior in browser DevTools.', 'speedex' ), $values );
 								$this->render_number( 'cache_lifespan', __( 'Cache Lifespan (hours)', 'speedex' ), 1, 720, $values, 'page_cache' );
 								?>

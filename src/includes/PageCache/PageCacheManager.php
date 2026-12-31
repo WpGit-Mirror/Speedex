@@ -111,6 +111,8 @@ final class PageCacheManager {
 		add_action( 'comment_post', array( $this, 'on_comment_posted' ), 20, 2 );
 		add_filter( 'cron_schedules', array( $this, 'register_cron_interval' ) );
 		add_action( 'speedex_preload_cron', array( $this, 'run_preload_cron' ) );
+		add_action( 'speedex_preload_sweep_cron', array( $this, 'run_preload_sweep_cron' ) );
+		$this->ensure_preload_sweep_scheduled();
 	}
 
 	/**
@@ -521,6 +523,42 @@ final class PageCacheManager {
 				wp_clear_scheduled_hook( 'speedex_preload_cron' );
 			}
 		} else {
+			$this->schedule_preload_soon();
+		}
+	}
+
+	/**
+	 * Ensure the lightweight hourly preload sweep cron is scheduled only when cache preload is active.
+	 *
+	 * @return void
+	 */
+	private function ensure_preload_sweep_scheduled() {
+		if ( ! function_exists( 'wp_next_scheduled' ) ) {
+			return;
+		}
+		if ( $this->settings->get( 'page_cache', false ) && $this->settings->get( 'cache_preload', false ) ) {
+			if ( ! wp_next_scheduled( 'speedex_preload_sweep_cron' ) && function_exists( 'wp_schedule_event' ) ) {
+				wp_schedule_event( time() + 3600, 'hourly', 'speedex_preload_sweep_cron' );
+			}
+		} elseif ( wp_next_scheduled( 'speedex_preload_sweep_cron' ) && function_exists( 'wp_clear_scheduled_hook' ) ) {
+			wp_clear_scheduled_hook( 'speedex_preload_sweep_cron' );
+		}
+	}
+
+	/**
+	 * Periodically re-queue site URLs when the preload queue is idle so cached pages stay fresh.
+	 *
+	 * @return void
+	 */
+	public function run_preload_sweep_cron() {
+		if ( ! $this->settings->get( 'page_cache', false ) || ! $this->settings->get( 'cache_preload', false ) ) {
+			if ( function_exists( 'wp_clear_scheduled_hook' ) ) {
+				wp_clear_scheduled_hook( 'speedex_preload_sweep_cron' );
+			}
+			return;
+		}
+		if ( 0 === $this->preload->queue_count() && ! $this->preload->needs_discovery() ) {
+			$this->preload->schedule_discovery();
 			$this->schedule_preload_soon();
 		}
 	}

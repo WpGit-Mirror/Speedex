@@ -970,7 +970,7 @@
 				.finally(function () {
 					inFlight = false;
 				});
-		}, 10000);
+		}, 30000);
 	}
 
 	function init() {

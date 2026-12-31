@@ -278,6 +278,7 @@ final class Plugin {
 	public static function deactivate() {
 		$cron_hooks = array(
 			'speedex_preload_cron',
+			'speedex_preload_sweep_cron',
 			'speedex_db_cleanup_cron',
 			'speedex_cache_purge_expired_cron',
 		);

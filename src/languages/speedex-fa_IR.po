@@ -1907,8 +1907,8 @@ msgid "Please confirm you have taken a backup before deleting tables."
 msgstr "لطفاً پیش از حذف جداول، تیک تایید گرفتن پشتیبان (بکاپ) را بزنید."
 
 #: includes/Admin/AdminPage.php
-msgid "Live stats refresh automatically every 10 seconds while this tab is open."
-msgstr "آمار این بخش تا زمانی که تب پیشخوان باز است، هر ۱۰ ثانیه به‌صورت خودکار تازه‌سازی می‌شود."
+msgid "Live stats refresh automatically every 30 seconds while this tab is open."
+msgstr "آمار این بخش تا زمانی که تب پیشخوان باز است، هر ۳۰ ثانیه به‌صورت خودکار تازه‌سازی می‌شود."
 
 msgid "This server does not support %s encoding via GD or Imagick."
 msgstr "این سرور از تبدیل تصویر به فرمت %s از طریق GD یا Imagick پشتیبانی نمی‌کند."
@@ -2095,3 +2095,11 @@ msgstr "رفتار با CSS استفاده‌نشده"
 #: includes/Admin/AdminPage.php
 msgid "Enter one item per line. For URLs, use an exact address (e.g. https://example.com/blog/) to purge only that page, or end with /* (e.g. https://example.com/blog/*) to purge that page and all pages under it."
 msgstr "در هر خط یک مورد وارد کنید. برای URL، آدرس دقیق (مثل https://example.com/blog/) فقط همان صفحه را پاک می‌کند و پایان با /* (مثل https://example.com/blog/*) آن صفحه و تمام زیرمسیرهای آن را پاک‌سازی می‌کند."
+
+#: includes/Admin/AdminPage.php
+msgid "Instant Link Prefetch (Hover)"
+msgstr "پیش‌دریافت فوری لینک‌ها (Hover)"
+
+#: includes/Admin/AdminPage.php
+msgid "Preload internal links on hover or touch so navigating between cached pages feels instant."
+msgstr "با رفتن موس یا لمس لینک‌های داخلی، صفحه مقصد در پس‌زمینه پیش‌بارگذاری می‌شود تا جابه‌جایی بین صفحات تقریباً آنی باشد."
