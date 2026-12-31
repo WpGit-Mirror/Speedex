@@ -221,6 +221,18 @@ final class Installer {
 			return null;
 		}
 
+		// Strip any orphaned standalone Speedex marker comment left behind by external tools.
+		if ( false !== strpos( $content, self::WP_CACHE_MARKER ) ) {
+			$cleaned = preg_replace(
+				'/^[ \t]*' . preg_quote( self::WP_CACHE_MARKER, '/' ) . '[ \t]*(?:\r\n|\r|\n)?/mi',
+				'',
+				$content
+			);
+			if ( is_string( $cleaned ) ) {
+				$content = $cleaned;
+			}
+		}
+
 		// Leave untouched when WP_CACHE is already defined as true (uncommented).
 		if ( 1 === preg_match( '/^[ \t]*define\s*\(\s*[\'"]WP_CACHE[\'"]\s*,\s*true\s*\)\s*;/mi', $content ) ) {
 			return null;
@@ -264,7 +276,7 @@ final class Installer {
 			return null;
 		}
 
-		$pattern = '/^[ \t]*define\s*\(\s*[\'"]WP_CACHE[\'"]\s*,\s*true\s*\)\s*;\s*' . preg_quote( self::WP_CACHE_MARKER, '/' ) . '[ \t]*(?:\r\n|\r|\n)?/mi';
+		$pattern = '/^[ \t]*(?:define\s*\(\s*[\'"]WP_CACHE[\'"]\s*,\s*true\s*\)\s*;\s*)?' . preg_quote( self::WP_CACHE_MARKER, '/' ) . '[ \t]*(?:\r\n|\r|\n)?/mi';
 		$updated = preg_replace( $pattern, '', $content );
 
 		return is_string( $updated ) && $updated !== $content ? $updated : null;

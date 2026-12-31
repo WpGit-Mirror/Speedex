@@ -810,6 +810,8 @@ $cfg_removed   = $cfg_installer->remove_wp_cache_content( $cfg_added );
 speedex_assert( is_string( $cfg_removed ) && false === strpos( $cfg_removed, 'WP_CACHE' ), 'remove_wp_cache_content removes Speedex-marked line cleanly' );
 $cfg_foreign   = $cfg_installer->remove_wp_cache_content( "<?php\ndefine( 'WP_CACHE', true );\n" );
 speedex_assert( null === $cfg_foreign, 'remove_wp_cache_content never touches user-managed WP_CACHE' );
+$cfg_orphan    = $cfg_installer->inject_wp_cache_content( "<?php\n /* Added by Speedex */\n// firewall\n" );
+speedex_assert( is_string( $cfg_orphan ) && 1 === substr_count( $cfg_orphan, '/* Added by Speedex */' ) && false !== strpos( $cfg_orphan, "define( 'WP_CACHE', true ); /* Added by Speedex */" ), 'inject_wp_cache_content repairs orphaned Speedex marker comment' );
 
 $dropin_src = $cfg_installer->build_dropin( '/tmp/speedex-cache', 3600 );
 speedex_assert( false !== strpos( $dropin_src, 'zlib.output_compression' ), 'drop-in guards against zlib double-gzip' );

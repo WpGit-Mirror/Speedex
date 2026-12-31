@@ -110,8 +110,29 @@ final class Preload {
 			}
 		}
 
-		if ( count( $url_set ) < $limit && class_exists( '\\WP_Query' ) ) {
-			$remaining  = $limit - count( $url_set );
+		if ( count( $url_set ) < $limit ) {
+			foreach ( $this->collect_wp_content_urls( $limit - count( $url_set ) ) as $wp_url ) {
+				$url_set[ $wp_url ] = true;
+				if ( count( $url_set ) >= $limit ) {
+					break;
+				}
+			}
+		}
+
+		return array_slice( array_keys( $url_set ), 0, $limit );
+	}
+
+	/**
+	 * Collect published public WordPress posts, pages, CPTs, and taxonomy term archives.
+	 *
+	 * @param int $limit Maximum number of URLs to return.
+	 * @return array<int, string>
+	 */
+	private function collect_wp_content_urls( $limit ) {
+		$limit   = max( 1, min( self::MAX_QUEUE_SIZE, (int) $limit ) );
+		$url_set = array();
+
+		if ( class_exists( '\\WP_Query' ) ) {
 			$post_types = array( 'page', 'post' );
 			if ( function_exists( 'get_post_types' ) ) {
 				$public_types = get_post_types( array( 'public' => true ), 'names' );
@@ -126,7 +147,7 @@ final class Preload {
 				array(
 					'post_type'              => $post_types,
 					'post_status'            => 'publish',
-					'posts_per_page'         => $remaining,
+					'posts_per_page'         => $limit,
 					'orderby'                => 'modified',
 					'order'                  => 'DESC',
 					'fields'                 => 'ids',
@@ -403,6 +424,20 @@ final class Preload {
 
 		$done = empty( $candidates ) || $fetches >= self::MAX_SITEMAPS;
 		if ( $done ) {
+			// Fallback sweep: append any public WordPress posts/pages/CPTs/taxonomies missing from XML sitemaps.
+			$wp_urls = $this->collect_wp_content_urls( self::MAX_QUEUE_SIZE );
+			if ( ! empty( $wp_urls ) && function_exists( 'update_option' ) ) {
+				$existing = get_option( self::QUEUE_OPTION, array() );
+				$existing = is_array( $existing ) ? $existing : array();
+				$set      = array_fill_keys( $existing, true );
+				foreach ( $wp_urls as $wp_url ) {
+					if ( ! isset( $set[ $wp_url ] ) && count( $set ) < self::MAX_QUEUE_SIZE ) {
+						$set[ $wp_url ] = true;
+						++$added;
+					}
+				}
+				update_option( self::QUEUE_OPTION, array_keys( $set ), false );
+			}
 			if ( function_exists( 'delete_option' ) ) {
 				delete_option( self::SITEMAP_STATE_OPTION );
 			}
