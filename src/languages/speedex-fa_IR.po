@@ -2068,3 +2068,6 @@ msgstr "در حال اجرای بررسی پیشرفته چندصفحه‌ای �
 
 msgid "Every Minute (Speedex Preload)"
 msgstr "هر دقیقه (پیش‌بارگذاری اسپیدکس)"
+
+msgid "Excluded Stylesheets (RUCSS)"
+msgstr "فایل‌های CSS مستثنی (RUCSS)"

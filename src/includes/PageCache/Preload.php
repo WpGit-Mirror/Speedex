@@ -22,9 +22,44 @@ final class Preload {
 	const QUEUE_OPTION = 'speedex_preload_queue';
 
 	/**
+	 * WordPress option key storing URLs scheduled for a one-time 5-minute retry.
+	 */
+	const RETRY_OPTION = 'speedex_preload_retry';
+
+	/**
+	 * WordPress option key storing incremental sitemap discovery cursor state.
+	 */
+	const SITEMAP_STATE_OPTION = 'speedex_preload_sitemap_state';
+
+	/**
+	 * Delay (seconds) before retrying a temporarily failed URL.
+	 */
+	const RETRY_DELAY = 300;
+
+	/**
+	 * Maximum sitemap requests performed in a single cron tick.
+	 */
+	const SITEMAP_REQUESTS_PER_TICK = 4;
+
+	/**
+	 * Maximum wall-clock seconds spent discovering sitemaps in a single cron tick.
+	 */
+	const SITEMAP_SECONDS_PER_TICK = 10;
+
+	/**
+	 * WordPress option key marking that sitemap URL discovery should run on the next cron tick.
+	 */
+	const DISCOVERY_OPTION = 'speedex_preload_needs_discovery';
+
+	/**
 	 * Transient key preventing overlapping preload cron ticks.
 	 */
 	const LOCK_TRANSIENT = 'speedex_preload_lock';
+
+	/**
+	 * Maximum wall-clock seconds allowed per preload batch tick.
+	 */
+	const TICK_SECONDS = 20;
 
 	/**
 	 * Maximum URLs warmed in a single batch by default.
@@ -58,24 +93,25 @@ final class Preload {
 	 * @return array<int, string>
 	 */
 	public function get_urls_to_preload( $limit = self::MAX_QUEUE_SIZE ) {
-		$limit = max( 1, min( self::MAX_QUEUE_SIZE, (int) $limit ) );
-		$urls  = array();
+		$limit   = max( 1, min( self::MAX_QUEUE_SIZE, (int) $limit ) );
+		$url_set = array();
 
 		if ( function_exists( 'home_url' ) ) {
-			$urls[] = home_url( '/' );
+			$url_set[ home_url( '/' ) ] = true;
 		}
 
-		// Discover URLs from XML sitemaps first (handles large sites and SEO plugins cleanly).
-		if ( count( $urls ) < $limit ) {
-			foreach ( $this->discover_sitemap_urls( $limit - count( $urls ) ) as $sitemap_url ) {
-				if ( ! in_array( $sitemap_url, $urls, true ) ) {
-					$urls[] = $sitemap_url;
+		// Discover URLs from XML sitemaps first (O(1) deduplication).
+		if ( count( $url_set ) < $limit ) {
+			foreach ( $this->discover_sitemap_urls( $limit - count( $url_set ) ) as $sitemap_url ) {
+				$url_set[ $sitemap_url ] = true;
+				if ( count( $url_set ) >= $limit ) {
+					break;
 				}
 			}
 		}
 
-		if ( count( $urls ) < $limit && class_exists( '\\WP_Query' ) ) {
-			$remaining  = $limit - count( $urls );
+		if ( count( $url_set ) < $limit && class_exists( '\\WP_Query' ) ) {
+			$remaining  = $limit - count( $url_set );
 			$post_types = array( 'page', 'post' );
 			if ( function_exists( 'get_post_types' ) ) {
 				$public_types = get_post_types( array( 'public' => true ), 'names' );
@@ -103,14 +139,14 @@ final class Preload {
 			if ( ! empty( $query->posts ) && function_exists( 'get_permalink' ) ) {
 				foreach ( $query->posts as $post_id ) {
 					$permalink = get_permalink( (int) $post_id );
-					if ( is_string( $permalink ) && '' !== $permalink && ! in_array( $permalink, $urls, true ) ) {
-						$urls[] = $permalink;
+					if ( is_string( $permalink ) && '' !== $permalink ) {
+						$url_set[ $permalink ] = true;
 					}
 				}
 			}
 		}
 
-		if ( count( $urls ) < $limit && function_exists( 'get_terms' ) && function_exists( 'get_term_link' ) ) {
+		if ( count( $url_set ) < $limit && function_exists( 'get_terms' ) && function_exists( 'get_term_link' ) ) {
 			$taxonomies = array( 'category', 'post_tag' );
 			if ( function_exists( 'get_taxonomies' ) ) {
 				$public_tax = get_taxonomies( array( 'public' => true ), 'names' );
@@ -124,20 +160,99 @@ final class Preload {
 				array(
 					'taxonomy'   => $taxonomies,
 					'hide_empty' => true,
-					'number'     => $limit - count( $urls ),
+					'number'     => $limit - count( $url_set ),
 				)
 			);
 			if ( is_array( $terms ) ) {
 				foreach ( $terms as $term ) {
 					$link = get_term_link( $term );
-					if ( is_string( $link ) && '' !== $link && ! in_array( $link, $urls, true ) ) {
-						$urls[] = $link;
+					if ( is_string( $link ) && '' !== $link ) {
+						$url_set[ $link ] = true;
 					}
 				}
 			}
 		}
 
-		return array_slice( $urls, 0, $limit );
+		return array_slice( array_keys( $url_set ), 0, $limit );
+	}
+
+	/**
+	 * Prepend specific URLs to the preload queue without wiping existing entries.
+	 * Zero HTTP requests — safe inside save_post, comment_post, and wp-admin.
+	 *
+	 * @param array<int, string> $urls Absolute public URLs to warm soon.
+	 * @return int Number of newly added URLs.
+	 */
+	public function enqueue_urls( array $urls ) {
+		$clean = array();
+		foreach ( $urls as $url ) {
+			$url = function_exists( 'esc_url_raw' ) ? esc_url_raw( trim( (string) $url ) ) : trim( (string) $url );
+			if ( '' !== $url ) {
+				$clean[ $url ] = true;
+			}
+		}
+		if ( empty( $clean ) || ! function_exists( 'update_option' ) ) {
+			return 0;
+		}
+
+		$existing = function_exists( 'get_option' ) ? get_option( self::QUEUE_OPTION, array() ) : array();
+		$existing = is_array( $existing ) ? $existing : array();
+		$merged   = array_keys( $clean );
+
+		foreach ( $existing as $item ) {
+			$item = (string) $item;
+			if ( '' !== $item && ! isset( $clean[ $item ] ) ) {
+				$merged[] = $item;
+				if ( count( $merged ) >= self::MAX_QUEUE_SIZE ) {
+					break;
+				}
+			}
+		}
+
+		update_option( self::QUEUE_OPTION, $merged, false );
+
+		return count( $clean );
+	}
+
+	/**
+	 * Queue homepage instantly and defer XML sitemap discovery to background cron.
+	 * Prevents blocking wp-admin requests during purge, save_post, or plugin updates.
+	 *
+	 * @return void
+	 */
+	public function schedule_discovery() {
+		if ( function_exists( 'update_option' ) ) {
+			update_option( self::DISCOVERY_OPTION, 1, false );
+			if ( function_exists( 'home_url' ) ) {
+				$queue = function_exists( 'get_option' ) ? get_option( self::QUEUE_OPTION, array() ) : array();
+				$queue = is_array( $queue ) ? $queue : array();
+				$home  = home_url( '/' );
+				if ( ! in_array( $home, $queue, true ) ) {
+					array_unshift( $queue, $home );
+					update_option( self::QUEUE_OPTION, array_values( $queue ), false );
+				}
+			}
+		}
+	}
+
+	/**
+	 * Return true when background sitemap discovery is pending.
+	 *
+	 * @return bool
+	 */
+	public function needs_discovery() {
+		return function_exists( 'get_option' ) && (bool) get_option( self::DISCOVERY_OPTION, 0 );
+	}
+
+	/**
+	 * Clear the pending discovery flag.
+	 *
+	 * @return void
+	 */
+	public function clear_discovery() {
+		if ( function_exists( 'delete_option' ) ) {
+			delete_option( self::DISCOVERY_OPTION );
+		}
 	}
 
 	/**
@@ -171,16 +286,197 @@ final class Preload {
 	}
 
 	/**
-	 * Clear the persistent preload queue.
+	 * Clear the persistent preload queue, retry queue, and sitemap discovery state.
 	 *
 	 * @return void
 	 */
 	public function clear_queue() {
 		if ( function_exists( 'delete_option' ) ) {
 			delete_option( self::QUEUE_OPTION );
+			delete_option( self::RETRY_OPTION );
+			delete_option( self::SITEMAP_STATE_OPTION );
+			delete_option( self::DISCOVERY_OPTION );
 		} elseif ( function_exists( 'update_option' ) ) {
 			update_option( self::QUEUE_OPTION, array(), false );
 		}
+	}
+
+	/**
+	 * Perform one bounded incremental step of XML sitemap discovery (max 4 requests / 10 seconds).
+	 * Discovered URLs are appended into speedex_preload_queue without blocking wp-admin.
+	 *
+	 * @param int $max_requests Maximum sitemap HTTP requests in this tick.
+	 * @param int $max_seconds  Maximum seconds allowed in this tick.
+	 * @return array<string, mixed> Status with 'added', 'done', and 'pending_sitemaps'.
+	 */
+	public function discover_sitemap_step( $max_requests = self::SITEMAP_REQUESTS_PER_TICK, $max_seconds = self::SITEMAP_SECONDS_PER_TICK ) {
+		if ( ! function_exists( 'home_url' ) || ! function_exists( 'wp_remote_get' ) || ! function_exists( 'get_option' ) ) {
+			$this->clear_discovery();
+			return array(
+				'added'            => 0,
+				'done'             => true,
+				'pending_sitemaps' => 0,
+			);
+		}
+
+		$site_host = strtolower( (string) wp_parse_url( home_url( '/' ), PHP_URL_HOST ) );
+		if ( '' === $site_host ) {
+			$this->clear_discovery();
+			return array(
+				'added'            => 0,
+				'done'             => true,
+				'pending_sitemaps' => 0,
+			);
+		}
+
+		$state = get_option( self::SITEMAP_STATE_OPTION, array() );
+		if ( ! is_array( $state ) || empty( $state ) ) {
+			$state = array(
+				'candidates' => array(
+					home_url( '/sitemap_index.xml' ),
+					home_url( '/wp-sitemap.xml' ),
+				),
+				'visited'    => array(),
+				'fetches'    => 0,
+			);
+		}
+
+		$candidates = isset( $state['candidates'] ) && is_array( $state['candidates'] ) ? $state['candidates'] : array();
+		$visited    = isset( $state['visited'] ) && is_array( $state['visited'] ) ? $state['visited'] : array();
+		$fetches    = isset( $state['fetches'] ) ? (int) $state['fetches'] : 0;
+		$found      = array();
+		$started    = time();
+		$did        = 0;
+
+		while ( ! empty( $candidates ) && $fetches < self::MAX_SITEMAPS && $did < $max_requests && ( time() - $started ) < $max_seconds ) {
+			$sitemap_url = array_shift( $candidates );
+			if ( isset( $visited[ $sitemap_url ] ) ) {
+				continue;
+			}
+			$visited[ $sitemap_url ] = true;
+			++$fetches;
+			++$did;
+
+			$sslverify = function_exists( 'apply_filters' ) ? (bool) apply_filters( 'https_local_ssl_verify', false ) : false;
+			$response  = wp_remote_get(
+				$sitemap_url,
+				array(
+					'timeout'     => 6,
+					'redirection' => 3,
+					'sslverify'   => $sslverify,
+					'user-agent'  => self::UA_DESKTOP,
+				)
+			);
+			if ( ( function_exists( 'is_wp_error' ) && is_wp_error( $response ) ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
+				continue;
+			}
+
+			$body = (string) wp_remote_retrieve_body( $response );
+			if ( '' === $body ) {
+				continue;
+			}
+
+			$extracted = $this->parse_sitemap_xml( $body, $site_host );
+			foreach ( $extracted['sitemaps'] as $child ) {
+				if ( ! isset( $visited[ $child ] ) && count( $candidates ) < self::MAX_SITEMAPS ) {
+					$candidates[] = $child;
+				}
+			}
+			foreach ( $extracted['urls'] as $page_url ) {
+				$found[ $page_url ] = true;
+			}
+		}
+
+		$added = 0;
+		if ( ! empty( $found ) && function_exists( 'update_option' ) ) {
+			$existing = get_option( self::QUEUE_OPTION, array() );
+			$existing = is_array( $existing ) ? $existing : array();
+			$set      = array_fill_keys( $existing, true );
+			foreach ( array_keys( $found ) as $url ) {
+				if ( ! isset( $set[ $url ] ) && count( $set ) < self::MAX_QUEUE_SIZE ) {
+					$set[ $url ] = true;
+					++$added;
+				}
+			}
+			update_option( self::QUEUE_OPTION, array_keys( $set ), false );
+		}
+
+		$done = empty( $candidates ) || $fetches >= self::MAX_SITEMAPS;
+		if ( $done ) {
+			if ( function_exists( 'delete_option' ) ) {
+				delete_option( self::SITEMAP_STATE_OPTION );
+			}
+			$this->clear_discovery();
+		} elseif ( function_exists( 'update_option' ) ) {
+			update_option(
+				self::SITEMAP_STATE_OPTION,
+				array(
+					'candidates' => array_values( $candidates ),
+					'visited'    => $visited,
+					'fetches'    => $fetches,
+				),
+				false
+			);
+		}
+
+		return array(
+			'added'            => $added,
+			'done'             => $done,
+			'pending_sitemaps' => count( $candidates ),
+		);
+	}
+
+	/**
+	 * Promote any URLs whose 5-minute retry delay has elapsed back into the preload queue.
+	 *
+	 * @return int Number of URLs promoted for retry.
+	 */
+	public function promote_due_retries() {
+		if ( ! function_exists( 'get_option' ) || ! function_exists( 'update_option' ) ) {
+			return 0;
+		}
+
+		$retries = get_option( self::RETRY_OPTION, array() );
+		if ( ! is_array( $retries ) || empty( $retries ) ) {
+			return 0;
+		}
+
+		$now     = time();
+		$due     = array();
+		$waiting = array();
+
+		foreach ( $retries as $url => $retry_at ) {
+			if ( (int) $retry_at <= $now ) {
+				$due[] = (string) $url;
+			} else {
+				$waiting[ (string) $url ] = (int) $retry_at;
+			}
+		}
+
+		if ( empty( $due ) ) {
+			return 0;
+		}
+
+		if ( empty( $waiting ) && function_exists( 'delete_option' ) ) {
+			delete_option( self::RETRY_OPTION );
+		} else {
+			update_option( self::RETRY_OPTION, $waiting, false );
+		}
+
+		return $this->enqueue_urls( $due );
+	}
+
+	/**
+	 * Return the number of URLs currently waiting in the 5-minute retry queue.
+	 *
+	 * @return int
+	 */
+	public function retry_count() {
+		if ( ! function_exists( 'get_option' ) ) {
+			return 0;
+		}
+		$retries = get_option( self::RETRY_OPTION, array() );
+		return is_array( $retries ) ? count( $retries ) : 0;
 	}
 
 	/**
@@ -313,14 +609,15 @@ final class Preload {
 			return false;
 		}
 
-		$ua = $is_mobile ? self::UA_MOBILE : self::UA_DESKTOP;
+		$ua        = $is_mobile ? self::UA_MOBILE : self::UA_DESKTOP;
+		$sslverify = function_exists( 'apply_filters' ) ? (bool) apply_filters( 'https_local_ssl_verify', false ) : false;
 
 		$response = wp_remote_get(
 			$url,
 			array(
-				'timeout'     => 10,
+				'timeout'     => 8,
 				'redirection' => 2,
-				'sslverify'   => true,
+				'sslverify'   => $sslverify,
 				'user-agent'  => $ua,
 				'headers'     => array(
 					'Accept-Encoding' => 'gzip, deflate',
@@ -360,6 +657,8 @@ final class Preload {
 		}
 
 		try {
+			$this->promote_due_retries();
+
 			$batch_size = max( 1, min( 25, (int) $batch_size ) );
 			$queue      = function_exists( 'get_option' ) ? get_option( self::QUEUE_OPTION, array() ) : array();
 			if ( ! is_array( $queue ) || empty( $queue ) ) {
@@ -372,21 +671,34 @@ final class Preload {
 
 			$batch     = array_slice( $queue, 0, $batch_size );
 			$remaining = array_slice( $queue, $batch_size );
+			$retries   = function_exists( 'get_option' ) ? get_option( self::RETRY_OPTION, array() ) : array();
+			$retries   = is_array( $retries ) ? $retries : array();
 			$attempted = 0;
 			$succeeded = 0;
+			$started   = time();
 
-			foreach ( $batch as $url ) {
+			foreach ( $batch as $idx => $url ) {
+				if ( $attempted > 0 && ( time() - $started ) >= self::TICK_SECONDS ) {
+					$remaining = array_merge( array_slice( $batch, $idx ), $remaining );
+					break;
+				}
 				++$attempted;
 				if ( $this->warm_url( $url, false ) ) {
 					++$succeeded;
+				} elseif ( ! isset( $retries[ $url ] ) ) {
+					// Schedule a single retry after 5 minutes without hammering the server.
+					$retries[ (string) $url ] = time() + self::RETRY_DELAY;
 				}
-				if ( $warm_mobile ) {
+				if ( $warm_mobile && ( time() - $started ) < self::TICK_SECONDS ) {
 					$this->warm_url( $url, true );
 				}
 			}
 
 			if ( function_exists( 'update_option' ) ) {
 				update_option( self::QUEUE_OPTION, array_values( $remaining ), false );
+				if ( ! empty( $retries ) ) {
+					update_option( self::RETRY_OPTION, $retries, false );
+				}
 			}
 
 			return array(

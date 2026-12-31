@@ -758,6 +758,9 @@ speedex_assert( in_array( 'swiper', $ui_res['recommendations']['delay_js_exclude
 $bad_origin_sanitized = \Speedex\Settings::sanitize( array( 'preconnect_domains' => array( 'Vazirmatn-Regular.woff2', 'http://vazirmatn-bold.woff2', 'https://fonts.gstatic.com' ) ) );
 speedex_assert( array( 'https://fonts.gstatic.com' ) === $bad_origin_sanitized['preconnect_domains'], 'Settings rejects bare font filenames coerced into http:// origins' );
 
+$css_ui_res = $analyzer->analyze_live_html( '<html><head><link rel="stylesheet" href="https://example.com/wp-content/plugins/elementskit/assets/css/stylish-list.css?ver=1.0"></head><body></body></html>', 'https://example.com/' );
+speedex_assert( ! empty( $css_ui_res['recommendations']['rucss_exclude'] ) && in_array( 'stylish-list.css', $css_ui_res['recommendations']['rucss_exclude'], true ), 'SiteAnalyzer detects UI widget CSS for rucss_exclude' );
+
 // --- Preload XML sitemap parser tests ---
 $preload_obj = new \Speedex\PageCache\Preload();
 $sitemap_xml = '<sitemapindex><sitemap><loc>https://example.com/post-sitemap.xml</loc></sitemap><sitemap><loc>https://evil.example/other.xml</loc></sitemap></sitemapindex><urlset><url><loc>https://example.com/about/</loc></url><url><loc>https://example.com/?s=foo</loc></url><url><loc>https://evil.example/page/</loc></url></urlset>';

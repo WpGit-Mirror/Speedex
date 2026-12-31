@@ -66,7 +66,7 @@
 		if (!el || el.nodeType !== 1) {
 			return false;
 		}
-		var selector = '.elementor-popup-modal, .dialog-widget-content, [data-elementor-type="popup"], .elementor-location-popup, .swiper, .swiper-wrapper, .swiper-slide, .ekit-main-swiper, .slick-slider, .owl-carousel, .splide';
+		var selector = '.elementor-popup-modal, .dialog-widget-content, [data-elementor-type="popup"], .elementor-location-popup';
 		if (el.matches && el.matches(selector)) {
 			return true;
 		}
@@ -86,11 +86,7 @@
 		}
 		var nodes = root.querySelectorAll('[data-speedex-src], [data-speedex-bg]');
 		for (var i = 0; i < nodes.length; i++) {
-			if (nodes[i].closest && nodes[i].closest('.swiper, .swiper-slide, .ekit-main-swiper, .slick-slider, .owl-carousel, .splide')) {
-				revealElement(nodes[i]);
-			} else {
-				observeNode(nodes[i]);
-			}
+			observeNode(nodes[i]);
 		}
 	}
 

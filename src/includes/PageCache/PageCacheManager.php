@@ -105,24 +105,28 @@ final class PageCacheManager {
 		add_action( 'wp_update_nav_menu', array( $this, 'purge_all' ), 20 );
 		add_action( 'customize_save_after', array( $this, 'purge_all' ), 20 );
 		add_action( 'update_option_sidebars_widgets', array( $this, 'purge_all' ), 20 );
-		add_action( 'woocommerce_update_product', array( $this, 'purge_all' ), 20 );
-		add_action( 'woocommerce_new_product', array( $this, 'purge_all' ), 20 );
-		add_action( 'woocommerce_product_set_stock', array( $this, 'purge_all' ), 20 );
+		add_action( 'woocommerce_update_product', array( $this, 'on_content_changed' ), 20 );
+		add_action( 'woocommerce_new_product', array( $this, 'on_content_changed' ), 20 );
+		add_action( 'woocommerce_product_set_stock', array( $this, 'on_content_changed' ), 20 );
 		add_action( 'comment_post', array( $this, 'on_comment_posted' ), 20, 2 );
 		add_filter( 'cron_schedules', array( $this, 'register_cron_interval' ) );
 		add_action( 'speedex_preload_cron', array( $this, 'run_preload_cron' ) );
 	}
 
 	/**
-	 * Purge cache whenever a post, page, or product transitions to/from publish.
+	 * Purge ONLY the affected post/page/CPT URL (plus its archive and homepage) when status transitions.
 	 *
-	 * @param string $new_status New post status.
-	 * @param string $old_status Previous post status.
+	 * @param string        $new_status New post status.
+	 * @param string        $old_status Previous post status.
+	 * @param \WP_Post|null $post       Optional post object.
 	 * @return void
 	 */
-	public function on_post_status_changed( $new_status, $old_status ) {
-		if ( 'publish' === $new_status || 'publish' === $old_status ) {
-			$this->purge_all();
+	public function on_post_status_changed( $new_status, $old_status, $post = null ) {
+		if ( 'publish' !== $new_status && 'publish' !== $old_status ) {
+			return;
+		}
+		if ( is_object( $post ) && ! empty( $post->ID ) ) {
+			$this->purge_and_requeue_post( (int) $post->ID );
 		}
 	}
 
@@ -281,32 +285,98 @@ final class PageCacheManager {
 	}
 
 	/**
-	 * Purge cached pages when published content changes.
+	 * Purge and re-queue ONLY the changed post/page/CPT (never wipes unrelated cache files).
 	 *
-	 * @param int $post_id Post identifier.
+	 * @param int|\WC_Product $post_id Post/product identifier or product object.
 	 * @return void
 	 */
 	public function on_content_changed( $post_id ) {
-		if ( function_exists( 'wp_is_post_revision' ) && wp_is_post_revision( (int) $post_id ) ) {
+		if ( is_object( $post_id ) && method_exists( $post_id, 'get_id' ) ) {
+			$post_id = (int) $post_id->get_id();
+		}
+		$post_id = (int) $post_id;
+		if ( $post_id <= 0 ) {
 			return;
 		}
-		if ( function_exists( 'wp_is_post_autosave' ) && wp_is_post_autosave( (int) $post_id ) ) {
+		if ( function_exists( 'wp_is_post_revision' ) && wp_is_post_revision( $post_id ) ) {
+			return;
+		}
+		if ( function_exists( 'wp_is_post_autosave' ) && wp_is_post_autosave( $post_id ) ) {
 			return;
 		}
 
-		$this->purge_all();
+		$this->purge_and_requeue_post( $post_id );
 	}
 
 	/**
-	 * Purge cache when an approved comment is posted.
+	 * Purge cached files for a single published public post/page/CPT, its archive, and homepage,
+	 * then place those exact URLs at the front of the preload queue.
+	 *
+	 * @param int $post_id Post identifier.
+	 * @return int Number of URLs purged and re-queued.
+	 */
+	public function purge_and_requeue_post( $post_id ) {
+		$post_id = (int) $post_id;
+		if ( $post_id <= 0 ) {
+			return 0;
+		}
+
+		if ( function_exists( 'get_post' ) ) {
+			$post = get_post( $post_id );
+			if ( ! $post || ! isset( $post->post_status ) || 'publish' !== $post->post_status ) {
+				return 0;
+			}
+			if ( function_exists( 'is_post_type_viewable' ) && ! empty( $post->post_type ) && ! is_post_type_viewable( $post->post_type ) ) {
+				return 0;
+			}
+		}
+
+		$targets = array();
+		if ( function_exists( 'get_permalink' ) ) {
+			$permalink = get_permalink( $post_id );
+			if ( is_string( $permalink ) && '' !== $permalink ) {
+				$targets[] = $permalink;
+			}
+		}
+		if ( function_exists( 'get_post_type' ) && function_exists( 'get_post_type_archive_link' ) ) {
+			$archive = get_post_type_archive_link( get_post_type( $post_id ) );
+			if ( is_string( $archive ) && '' !== $archive ) {
+				$targets[] = $archive;
+			}
+		}
+		if ( function_exists( 'home_url' ) ) {
+			$targets[] = home_url( '/' );
+		}
+
+		$targets = array_values( array_unique( $targets ) );
+		foreach ( $targets as $url ) {
+			$this->purge_url( $url );
+		}
+
+		if ( ! empty( $targets ) && $this->settings->get( 'page_cache', false ) && $this->settings->get( 'cache_preload', false ) ) {
+			$this->preload->enqueue_urls( $targets );
+			$this->schedule_preload_soon();
+		}
+
+		return count( $targets );
+	}
+
+	/**
+	 * Purge and re-queue ONLY the commented post when an approved comment is posted.
 	 *
 	 * @param int        $comment_id       Comment ID.
 	 * @param int|string $comment_approved Approval status (1 when approved).
 	 * @return void
 	 */
 	public function on_comment_posted( $comment_id, $comment_approved ) {
-		if ( 1 === (int) $comment_approved ) {
-			$this->purge_all();
+		if ( 1 !== (int) $comment_approved ) {
+			return;
+		}
+		if ( function_exists( 'get_comment' ) ) {
+			$comment = get_comment( (int) $comment_id );
+			if ( $comment && ! empty( $comment->comment_post_ID ) ) {
+				$this->purge_and_requeue_post( (int) $comment->comment_post_ID );
+			}
 		}
 	}
 
@@ -356,7 +426,7 @@ final class PageCacheManager {
 		$result = $this->purge->purge_all( SPEEDEX_CACHE_DIR );
 
 		if ( $this->settings->get( 'page_cache', false ) && $this->settings->get( 'cache_preload', false ) ) {
-			$this->preload->queue_all();
+			$this->preload->schedule_discovery();
 			$this->schedule_preload_soon();
 		}
 
@@ -369,10 +439,11 @@ final class PageCacheManager {
 	 * @param int $immediate_batch Number of URLs to warm synchronously.
 	 * @return array<string, int> Summary with 'attempted', 'succeeded', and 'remaining'.
 	 */
-	public function start_manual_preload( $immediate_batch = 5 ) {
+	public function start_manual_preload( $immediate_batch = 2 ) {
+		$this->preload->clear_discovery();
 		$this->preload->queue_all();
 		$warm_mobile = (bool) $this->settings->get( 'cache_mobile', true );
-		$summary     = $this->preload->run_next_batch( $immediate_batch, $warm_mobile );
+		$summary     = $this->preload->run_next_batch( min( 2, max( 1, (int) $immediate_batch ) ), $warm_mobile );
 		if ( $summary['remaining'] > 0 ) {
 			$this->schedule_preload_soon();
 		}
@@ -427,20 +498,18 @@ final class PageCacheManager {
 			return;
 		}
 
-		if ( 0 === $this->preload->queue_count() ) {
+		if ( $this->preload->needs_discovery() ) {
 			if ( $this->settings->get( 'cache_preload', false ) ) {
-				$this->preload->queue_all();
+				$this->preload->discover_sitemap_step();
 			} else {
-				if ( function_exists( 'wp_clear_scheduled_hook' ) ) {
-					wp_clear_scheduled_hook( 'speedex_preload_cron' );
-				}
-				return;
+				$this->preload->clear_discovery();
 			}
 		}
 
 		$warm_mobile = (bool) $this->settings->get( 'cache_mobile', true );
 		$summary     = $this->preload->run_next_batch( Preload::DEFAULT_BATCH_SIZE, $warm_mobile );
-		if ( $summary['remaining'] <= 0 ) {
+		$has_more    = $summary['remaining'] > 0 || $this->preload->needs_discovery() || $this->preload->retry_count() > 0;
+		if ( ! $has_more ) {
 			if ( function_exists( 'wp_clear_scheduled_hook' ) ) {
 				wp_clear_scheduled_hook( 'speedex_preload_cron' );
 			}

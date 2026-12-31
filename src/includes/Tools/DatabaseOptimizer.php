@@ -489,14 +489,19 @@ final class DatabaseOptimizer {
 		}
 
 		$deleted = 0;
+		$all_keys = array();
 		foreach ( $expired_keys as $timeout_key ) {
-			$value_key = str_replace( '_transient_timeout_', '_transient_', (string) $timeout_key );
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$timeout_key = (string) $timeout_key;
+			$all_keys[]  = $timeout_key;
+			$all_keys[]  = str_replace( '_transient_timeout_', '_transient_', $timeout_key );
+		}
+		foreach ( array_chunk( array_unique( $all_keys ), 200 ) as $chunk ) {
+			$placeholders = implode( ',', array_fill( 0, count( $chunk ), '%s' ) );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Placeholder list built strictly from %s tokens.
 			$deleted += (int) $wpdb->query(
 				$wpdb->prepare(
-					"DELETE FROM {$wpdb->options} WHERE option_name IN (%s, %s)",
-					$timeout_key,
-					$value_key
+					"DELETE FROM {$wpdb->options} WHERE option_name IN ({$placeholders})", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+					$chunk
 				)
 			);
 		}
@@ -517,16 +522,28 @@ final class DatabaseOptimizer {
 
 		$prefix = (string) $wpdb->prefix;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$tables    = $wpdb->get_col( 'SHOW TABLES' );
+		$rows      = $wpdb->get_results( 'SHOW TABLE STATUS', ARRAY_A );
 		$optimized = 0;
+		$started   = time();
 
-		if ( ! is_array( $tables ) ) {
+		if ( ! is_array( $rows ) ) {
 			return 0;
 		}
 
-		foreach ( $tables as $table ) {
-			$table = (string) $table;
+		foreach ( $rows as $row ) {
+			// Guard against HTTP 504 timeouts on huge databases by capping runtime to 15 seconds.
+			if ( $optimized > 0 && ( time() - $started ) >= 15 ) {
+				break;
+			}
+			$table     = isset( $row['Name'] ) ? (string) $row['Name'] : '';
+			$data_free = isset( $row['Data_free'] ) ? (int) $row['Data_free'] : 0;
+			$engine    = isset( $row['Engine'] ) ? strtolower( (string) $row['Engine'] ) : '';
+
 			if ( ! $this->is_valid_table_identifier( $table, $prefix ) ) {
+				continue;
+			}
+			// Only optimize tables that actually have overhead/fragmentation (avoid slow InnoDB full rebuilds).
+			if ( $data_free <= 0 || ! in_array( $engine, array( 'innodb', 'myisam', 'aria' ), true ) ) {
 				continue;
 			}
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- $table is strictly validated by is_valid_table_identifier() against $prefix and /^[A-Za-z0-9_]+$/.

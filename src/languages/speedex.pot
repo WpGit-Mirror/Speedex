@@ -2065,3 +2065,6 @@ msgstr ""
 
 msgid "Every Minute (Speedex Preload)"
 msgstr ""
+
+msgid "Excluded Stylesheets (RUCSS)"
+msgstr ""

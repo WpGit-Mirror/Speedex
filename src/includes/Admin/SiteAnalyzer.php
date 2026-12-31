@@ -142,7 +142,7 @@ final class SiteAnalyzer {
 					$reasons = array_merge( $reasons, $page_analysis['reasons'] );
 				}
 				foreach ( $page_analysis['recommendations'] as $k => $v ) {
-					if ( is_array( $v ) && in_array( $k, array( 'lazy_load_exclude', 'preconnect_domains', 'dns_prefetch_domains', 'defer_js_exclude', 'delay_js_exclude' ), true ) ) {
+					if ( is_array( $v ) && in_array( $k, array( 'lazy_load_exclude', 'preconnect_domains', 'dns_prefetch_domains', 'defer_js_exclude', 'delay_js_exclude', 'rucss_exclude' ), true ) ) {
 						$base                  = isset( $recommendations[ $k ] ) && is_array( $recommendations[ $k ] )
 							? $recommendations[ $k ]
 							: ( is_array( $settings->get( $k, array() ) ) ? $settings->get( $k, array() ) : array() );
@@ -410,7 +410,7 @@ final class SiteAnalyzer {
 		}
 
 		// Layer 3: Generic interactive UI/slider/animation script pattern detection (works for custom/private JS).
-		$ui_patterns = array( 'swiper', 'slick', 'owl', 'splide', 'carousel', 'slider', 'typed', 'gsap', 'splittext', 'morphext', 'animated-heading', 'back-to-top', 'smartmenus', 'mega-menu', 'sticky', 'imagesloaded' );
+		$ui_patterns = array( 'swiper', 'slick', 'owl', 'splide', 'carousel', 'slider', 'typed', 'gsap', 'splittext', 'morphext', 'animated-heading', 'back-to-top', 'smartmenus', 'mega-menu', 'sticky', 'imagesloaded', 'stylish-list' );
 		if ( preg_match_all( '/<script\b[^>]+src=["\']([^"\']+\.js)(?:\?[^"\']*)?["\']/i', $html, $src_matches ) ) {
 			foreach ( array_unique( $src_matches[1] ) as $script_src ) {
 				$lower_src = strtolower( (string) $script_src );
@@ -441,9 +441,28 @@ final class SiteAnalyzer {
 			);
 		}
 
-		// 4. Detect heavy stylesheet count -> advise only (never auto-enable RUCSS without Critical CSS to avoid CLS).
-		if ( preg_match_all( '/<link\b[^>]*rel=["\']stylesheet["\']/i', $html, $css_matches ) ) {
-			$css_count = count( $css_matches[0] );
+		// 4. Detect heavy stylesheet count -> advise only, and protect critical UI/nav/widget stylesheets in rucss_exclude.
+		if ( preg_match_all( '/<link\b[^>]*rel=["\']stylesheet["\'][^>]*>/i', $html, $css_matches ) ) {
+			$css_count        = count( $css_matches[0] );
+			$css_ui_patterns  = array( 'stylish-list', 'nav-menu', 'mega-menu', 'header', 'menu', 'back-to-top', 'swiper', 'advanced-slider', 'slick', 'owl', 'carousel', 'slider' );
+			$critical_css_exc = array();
+			foreach ( $css_matches[0] as $css_tag ) {
+				if ( preg_match( '/\bhref=["\']([^"\']+\.css)(?:\?[^"\']*)?["\']/i', $css_tag, $href_match ) ) {
+					$lower_href = strtolower( (string) $href_match[1] );
+					foreach ( $css_ui_patterns as $css_pat ) {
+						if ( false !== strpos( $lower_href, $css_pat ) ) {
+							$css_base = basename( (string) wp_parse_url( $href_match[1], PHP_URL_PATH ) );
+							if ( '' !== $css_base ) {
+								$critical_css_exc[] = $css_base;
+							}
+							break;
+						}
+					}
+				}
+			}
+			if ( ! empty( $critical_css_exc ) ) {
+				$recommendations['rucss_exclude'] = array_values( array_unique( $critical_css_exc ) );
+			}
 			if ( $css_count >= 5 ) {
 				$findings[] = sprintf(
 					/* translators: %d: number of stylesheets detected. */
@@ -569,6 +588,7 @@ final class SiteAnalyzer {
 			'dns_prefetch_domains'       => __( 'DNS Prefetch Domains', 'speedex' ),
 			'defer_js_exclude'           => __( 'Defer JavaScript Exclusions', 'speedex' ),
 			'delay_js_exclude'           => __( 'Delay JavaScript Exclusions', 'speedex' ),
+			'rucss_exclude'              => __( 'Excluded Stylesheets (RUCSS)', 'speedex' ),
 		);
 	}
 
