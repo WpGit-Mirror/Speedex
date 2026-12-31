@@ -396,7 +396,10 @@ final class PageCacheManager {
 			return 0;
 		}
 
-		$parts = function_exists( 'wp_parse_url' ) ? wp_parse_url( $url ) : parse_url( $url ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- Fallback when WP is not bootstrapped.
+		$is_wildcard = '*' === substr( $url, -1 );
+		$clean_url   = $is_wildcard ? rtrim( $url, '*' ) : $url;
+
+		$parts = function_exists( 'wp_parse_url' ) ? wp_parse_url( $clean_url ) : parse_url( $clean_url ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- Fallback when WP is not bootstrapped.
 		$host  = isset( $parts['host'] ) ? strtolower( (string) $parts['host'] ) : '';
 		$path  = isset( $parts['path'] ) ? (string) $parts['path'] : '/';
 		$query = isset( $parts['query'] ) && '' !== $parts['query'] ? '?' . (string) $parts['query'] : '';
@@ -408,6 +411,10 @@ final class PageCacheManager {
 
 		if ( '' === $host ) {
 			return 0;
+		}
+
+		if ( $is_wildcard ) {
+			return (int) $this->purge->purge_prefix( SPEEDEX_CACHE_DIR, $host, $path );
 		}
 
 		return (int) $this->purge->purge_url( SPEEDEX_CACHE_DIR, $host, $path . $query );

@@ -85,6 +85,78 @@ final class Purge {
 	}
 
 	/**
+	 * Safely resolve the absolute cache directory corresponding to a URL prefix (wildcard purge).
+	 * Pure method suitable for standalone unit testing.
+	 *
+	 * @param string $base_dir    Base cache directory.
+	 * @param string $host        Site host name.
+	 * @param string $path_prefix URL path prefix (without trailing wildcard).
+	 * @param bool   $is_ssl      Whether to target HTTPS cache tree.
+	 * @return string Absolute directory path or empty string when invalid/unsafe.
+	 */
+	public function resolve_prefix_dir( $base_dir, $host, $path_prefix, $is_ssl = true ) {
+		$base = rtrim( str_replace( '\\', '/', (string) $base_dir ), '/' );
+		if ( '' === $base ) {
+			return '';
+		}
+
+		$clean_host = strtolower( (string) preg_replace( '/:\d+$/', '', trim( (string) $host ) ) );
+		if ( '' === $clean_host || 1 !== preg_match( '/^[a-z0-9.\-]+$/', $clean_host ) || false !== strpos( $clean_host, '..' ) ) {
+			return '';
+		}
+
+		$clean_path = str_replace( array( '\\', "\0" ), '', rawurldecode( (string) $path_prefix ) );
+		$clean_path = trim( $clean_path, '/' );
+		if ( false !== strpos( $clean_path, '..' ) ) {
+			return '';
+		}
+
+		$segments = array();
+		if ( '' !== $clean_path ) {
+			foreach ( explode( '/', $clean_path ) as $seg ) {
+				$seg = trim( $seg );
+				if ( '' === $seg || '.' === $seg || '..' === $seg ) {
+					continue;
+				}
+				$segments[] = $seg;
+			}
+		}
+
+		$scheme = $is_ssl ? 'https' : 'http';
+		$dir    = $base . '/pages/' . $scheme . '/' . $clean_host;
+		if ( ! empty( $segments ) ) {
+			$dir .= '/' . implode( '/', $segments );
+		}
+
+		return $dir;
+	}
+
+	/**
+	 * Remove all cached pages under a URL path prefix (both HTTP and HTTPS trees).
+	 *
+	 * @param string $base_dir    Base cache directory.
+	 * @param string $host        Site host name.
+	 * @param string $path_prefix URL path prefix (without trailing '*').
+	 * @return int Number of purged cache subtrees.
+	 */
+	public function purge_prefix( $base_dir, $host, $path_prefix ) {
+		$filesystem = $this->get_filesystem();
+		if ( null === $filesystem ) {
+			return 0;
+		}
+
+		$purged = 0;
+		foreach ( array( true, false ) as $is_ssl ) {
+			$dir = $this->resolve_prefix_dir( $base_dir, $host, $path_prefix, $is_ssl );
+			if ( '' !== $dir && $filesystem->is_dir( $dir ) && $filesystem->rmdir( $dir, true ) ) {
+				++$purged;
+			}
+		}
+
+		return $purged;
+	}
+
+	/**
 	 * Initialize and return the WordPress filesystem object.
 	 *
 	 * @return \WP_Filesystem_Base|null

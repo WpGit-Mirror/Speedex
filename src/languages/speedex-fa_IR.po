@@ -2091,3 +2091,7 @@ msgstr "حذف CSS استفاده‌نشده (RUCSS)"
 #: includes/Admin/SiteAnalyzer.php
 msgid "Unused CSS Mode"
 msgstr "رفتار با CSS استفاده‌نشده"
+
+#: includes/Admin/AdminPage.php
+msgid "Enter one item per line. For URLs, use an exact address (e.g. https://example.com/blog/) to purge only that page, or end with /* (e.g. https://example.com/blog/*) to purge that page and all pages under it."
+msgstr "در هر خط یک مورد وارد کنید. برای URL، آدرس دقیق (مثل https://example.com/blog/) فقط همان صفحه را پاک می‌کند و پایان با /* (مثل https://example.com/blog/*) آن صفحه و تمام زیرمسیرهای آن را پاک‌سازی می‌کند."

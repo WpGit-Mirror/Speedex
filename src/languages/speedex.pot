@@ -2088,3 +2088,7 @@ msgstr ""
 #: includes/Admin/SiteAnalyzer.php
 msgid "Unused CSS Mode"
 msgstr ""
+
+#: includes/Admin/AdminPage.php
+msgid "Enter one item per line. For URLs, use an exact address (e.g. https://example.com/blog/) to purge only that page, or end with /* (e.g. https://example.com/blog/*) to purge that page and all pages under it."
+msgstr ""

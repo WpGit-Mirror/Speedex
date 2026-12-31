@@ -818,6 +818,13 @@ speedex_assert( false !== strpos( $dropin_src, 'zlib.output_compression' ), 'dro
 speedex_assert( false !== strpos( $dropin_src, 'ob_gzhandler' ), 'drop-in guards against ob_gzhandler double-gzip' );
 speedex_assert( false !== strpos( $dropin_src, 'Content-Length: ' ), 'drop-in sends Content-Length header with gzip payload' );
 
+// --- Purge wildcard prefix tests ---
+$purge_obj = new \Speedex\PageCache\Purge();
+speedex_assert( '/tmp/cache/pages/https/example.com/blog' === $purge_obj->resolve_prefix_dir( '/tmp/cache', 'example.com', '/blog/', true ), 'Purge resolves HTTPS wildcard prefix directory' );
+speedex_assert( '/tmp/cache/pages/http/example.com' === $purge_obj->resolve_prefix_dir( '/tmp/cache', 'example.com', '/', false ), 'Purge resolves root HTTP wildcard prefix directory' );
+speedex_assert( '' === $purge_obj->resolve_prefix_dir( '/tmp/cache', 'example.com', '/blog/../etc', true ), 'Purge rejects traversal in wildcard prefix' );
+speedex_assert( '' === $purge_obj->resolve_prefix_dir( '/tmp/cache', 'bad/host', '/blog/', true ), 'Purge rejects invalid host in wildcard prefix' );
+
 // --- New module checks: preload_fonts & delay_selected ---
 $pf_defaults = \Speedex\Settings::defaults();
 speedex_assert( array_key_exists( 'preload_fonts', $pf_defaults ) && is_array( $pf_defaults['preload_fonts'] ), 'preload_fonts setting exists in schema' );

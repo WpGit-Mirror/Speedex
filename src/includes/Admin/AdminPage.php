@@ -2821,7 +2821,7 @@ final class AdminPage {
 
 											<hr style="margin: 18px 0; border: 0; border-top: 1px solid var(--sx-border);">
 											<h3><?php esc_html_e( 'Purge By...', 'speedex' ); ?></h3>
-											<p class="speedex-card-desc"><?php esc_html_e( 'Enter one URL, tag slug, post ID, or category slug per line.', 'speedex' ); ?></p>
+											<p class="speedex-card-desc"><?php esc_html_e( 'Enter one item per line. For URLs, use an exact address (e.g. https://example.com/blog/) to purge only that page, or end with /* (e.g. https://example.com/blog/*) to purge that page and all pages under it.', 'speedex' ); ?></p>
 											<div class="speedex-segmented" role="group" data-target-input="speedex-purge-by-type" style="margin-bottom: 10px;">
 												<input id="speedex-purge-by-type" type="hidden" name="purge_by_type" value="url" form="speedex-purge-list-form">
 												<button type="button" class="speedex-seg-btn is-active" data-value="url" aria-pressed="true"><?php esc_html_e( 'URL', 'speedex' ); ?></button>
@@ -2829,7 +2829,7 @@ final class AdminPage {
 												<button type="button" class="speedex-seg-btn" data-value="id" aria-pressed="false"><?php esc_html_e( 'Post ID', 'speedex' ); ?></button>
 												<button type="button" class="speedex-seg-btn" data-value="category" aria-pressed="false"><?php esc_html_e( 'Category', 'speedex' ); ?></button>
 											</div>
-											<textarea id="speedex-purge-items" form="speedex-purge-list-form" name="purge_items" class="speedex-textarea" placeholder="https://example.com/sample-page/"></textarea>
+											<textarea id="speedex-purge-items" form="speedex-purge-list-form" name="purge_items" class="speedex-textarea" placeholder="https://example.com/blog/&#10;https://example.com/blog/*"></textarea>
 											<p style="margin-top: 10px;">
 												<button id="speedex-purge-list-btn" type="button" class="speedex-btn speedex-btn-primary">
 													<?php esc_html_e( 'Purge List', 'speedex' ); ?>
