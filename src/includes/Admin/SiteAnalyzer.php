@@ -125,10 +125,22 @@ final class SiteAnalyzer {
 			$scan_urls   = $this->get_scan_urls();
 			$scanned_cnt = 0;
 			$scanned_lbl = array();
+			$scan_errors = array();
+			$started_at  = microtime( true );
+			$is_first    = true;
 
 			foreach ( $scan_urls as $label => $url ) {
-				$html = $this->fetch_page_html( $url );
+				if ( ! $is_first && ( microtime( true ) - $started_at ) >= 25.0 ) {
+					break;
+				}
+				$timeout     = $is_first ? 12 : 8;
+				$is_first    = false;
+				$fetch_error = '';
+				$html        = $this->fetch_page_html( $url, $timeout, $fetch_error );
 				if ( '' === trim( $html ) ) {
+					if ( '' !== $fetch_error ) {
+						$scan_errors[] = (string) $label . ': ' . $fetch_error;
+					}
 					continue;
 				}
 				++$scanned_cnt;
@@ -162,6 +174,16 @@ final class SiteAnalyzer {
 						__( 'Advanced multi-page scan completed: %1$d page(s) inspected (%2$s).', 'speedex' ),
 						$scanned_cnt,
 						implode( ', ', $scanned_lbl )
+					)
+				);
+			} else {
+				$reason_text = ! empty( $scan_errors ) ? implode( ' | ', array_slice( $scan_errors, 0, 2 ) ) : __( 'Empty response or loopback blocked.', 'speedex' );
+				array_unshift(
+					$findings,
+					sprintf(
+						/* translators: %s: failure detail. */
+						__( 'Advanced page scan could not fetch live HTML (%s). Only server-level baseline recommendations were generated.', 'speedex' ),
+						$reason_text
 					)
 				);
 			}
@@ -464,9 +486,11 @@ final class SiteAnalyzer {
 				$recommendations['rucss_exclude'] = array_values( array_unique( $critical_css_exc ) );
 			}
 			if ( $css_count >= 5 ) {
-				$findings[] = sprintf(
+				$recommendations['rucss']          = true;
+				$recommendations['rucss_behavior'] = 'async';
+				$findings[]                        = sprintf(
 					/* translators: %d: number of stylesheets detected. */
-					__( 'Render-blocking CSS: %d stylesheets found — Remove Unused CSS (On Interaction) recommended.', 'speedex' ),
+					__( 'Render-blocking CSS: %d stylesheets found — Remove Unused CSS (Async mode) recommended with protected layout CSS.', 'speedex' ),
 					$css_count
 				);
 			}
@@ -561,6 +585,8 @@ final class SiteAnalyzer {
 			'cache_preload'              => __( 'Cache Preload', 'speedex' ),
 			'minify_html'                => __( 'Minify HTML', 'speedex' ),
 			'minify_css'                 => __( 'Minify CSS', 'speedex' ),
+			'rucss'                      => __( 'Remove Unused CSS (RUCSS)', 'speedex' ),
+			'rucss_behavior'             => __( 'Unused CSS Mode', 'speedex' ),
 			'minify_js'                  => __( 'Minify JavaScript', 'speedex' ),
 			'defer_js'                   => __( 'Defer JavaScript', 'speedex' ),
 			'delay_js'                   => __( 'Delay JavaScript', 'speedex' ),
@@ -655,26 +681,38 @@ final class SiteAnalyzer {
 	/**
 	 * Fetch live page HTML bypassing Speedex cache using WordPress HTTP API.
 	 *
-	 * @param string $url Target page URL.
+	 * @param string $url     Target page URL.
+	 * @param int    $timeout Request timeout in seconds.
+	 * @param string $error   Optional error message populated on failure.
 	 * @return string
 	 */
-	private function fetch_page_html( $url ) {
-		$target   = function_exists( 'add_query_arg' ) ? add_query_arg( 'nospeedex', '1', $url ) : $url;
-		$response = wp_remote_get(
+	private function fetch_page_html( $url, $timeout = 10, &$error = '' ) {
+		$target    = function_exists( 'add_query_arg' ) ? add_query_arg( 'nospeedex', '1', $url ) : $url;
+		$sslverify = function_exists( 'apply_filters' ) ? (bool) apply_filters( 'https_local_ssl_verify', false ) : false;
+		$response  = wp_remote_get(
 			$target,
 			array(
-				'timeout'     => 6,
+				'timeout'     => max( 4, (int) $timeout ),
 				'redirection' => 3,
-				'sslverify'   => true,
+				'sslverify'   => $sslverify,
+				'user-agent'  => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36 SpeedexAnalyzer',
+				'headers'     => array(
+					'Accept' => 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+				),
 			)
 		);
 
 		if ( is_wp_error( $response ) ) {
+			$error = $response->get_error_message();
 			return '';
 		}
 
-		return 200 === (int) wp_remote_retrieve_response_code( $response )
-			? (string) wp_remote_retrieve_body( $response )
-			: '';
+		$code = (int) wp_remote_retrieve_response_code( $response );
+		if ( 200 !== $code ) {
+			$error = sprintf( 'HTTP %d', $code );
+			return '';
+		}
+
+		return (string) wp_remote_retrieve_body( $response );
 	}
 }

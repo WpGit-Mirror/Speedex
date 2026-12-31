@@ -120,6 +120,7 @@ speedex_assert( is_array( $defaults ) && ! empty( $defaults ), 'Settings::defaul
 speedex_assert( false === $defaults['page_cache'], 'page_cache defaults to false' );
 speedex_assert( 'auto' === $defaults['server_mode'], 'server_mode defaults to auto' );
 speedex_assert( in_array( 'utm_source', $defaults['cache_ignored_params'], true ), 'utm_source is in default ignored params' );
+speedex_assert( 65 === count( $defaults['cache_ignored_params'] ) && in_array( 'mtm_source', $defaults['cache_ignored_params'], true ) && in_array( 'gad_campaignid', $defaults['cache_ignored_params'], true ) && in_array( '_kx', $defaults['cache_ignored_params'], true ) && ! in_array( 'ao_noptimize', $defaults['cache_ignored_params'], true ) && ! in_array( 'pp', $defaults['cache_ignored_params'], true ), 'default_ignored_params includes 65 safe tracking params and excludes risky ones' );
 
 $sanitized = \Speedex\Settings::sanitize(
 	array(
@@ -726,7 +727,7 @@ $adv_html = '<html><head><link rel="stylesheet" href="https://fonts.googleapis.c
 $adv_res = $analyzer->analyze_live_html( $adv_html, 'https://example.com/' );
 speedex_assert( ! empty( $adv_res['recommendations']['lazy_load_exclude'] ) && in_array( 'hero.webp', $adv_res['recommendations']['lazy_load_exclude'], true ), 'SiteAnalyzer adds above-the-fold image to lazy_load_exclude' );
 speedex_assert( ! empty( $adv_res['recommendations']['preconnect_domains'] ), 'SiteAnalyzer discovers external origins for preconnect' );
-speedex_assert( empty( $adv_res['recommendations']['rucss'] ), 'SiteAnalyzer advises on RUCSS without auto-enabling it blindly' );
+speedex_assert( ! empty( $adv_res['recommendations']['rucss'] ) && 'async' === $adv_res['recommendations']['rucss_behavior'], 'SiteAnalyzer recommends RUCSS in safe async mode when 5+ stylesheets found' );
 speedex_assert( ! empty( $adv_res['recommendations']['youtube_facade'] ), 'SiteAnalyzer recommends YouTube facade when embed found' );
 speedex_assert( ! empty( $adv_res['recommendations']['defer_js_exclude'] ) && in_array( 'jquery.min.js', $adv_res['recommendations']['defer_js_exclude'], true ), 'SiteAnalyzer protects jquery.min.js in defer_js_exclude' );
 

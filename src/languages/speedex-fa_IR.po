@@ -2071,3 +2071,23 @@ msgstr "هر دقیقه (پیش‌بارگذاری اسپیدکس)"
 
 msgid "Excluded Stylesheets (RUCSS)"
 msgstr "فایل‌های CSS مستثنی (RUCSS)"
+
+#: includes/Admin/SiteAnalyzer.php
+msgid "Empty response or loopback blocked."
+msgstr "پاسخ خالی دریافت شد یا درخواست loopback مسدود شده است."
+
+#: includes/Admin/SiteAnalyzer.php
+msgid "Advanced page scan could not fetch live HTML (%s). Only server-level baseline recommendations were generated."
+msgstr "بررسی پیشرفته نتوانست HTML زنده صفحات را دریافت کند (%s). فقط پیشنهادهای پایه سطح سرور نمایش داده شدند."
+
+#: includes/Admin/SiteAnalyzer.php
+msgid "Render-blocking CSS: %d stylesheets found — Remove Unused CSS (Async mode) recommended with protected layout CSS."
+msgstr "CSS مسدودکننده رندر: %d فایل استایل یافت شد — حذف CSS استفاده‌نشده (حالت Async) همراه با محافظت استایل‌های چیدمان توصیه می‌شود."
+
+#: includes/Admin/SiteAnalyzer.php
+msgid "Remove Unused CSS (RUCSS)"
+msgstr "حذف CSS استفاده‌نشده (RUCSS)"
+
+#: includes/Admin/SiteAnalyzer.php
+msgid "Unused CSS Mode"
+msgstr "رفتار با CSS استفاده‌نشده"
