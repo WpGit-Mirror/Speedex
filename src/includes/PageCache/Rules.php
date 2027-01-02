@@ -17,6 +17,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Rules {
 
 	/**
+	 * Built-in safe numeric pagination query parameter names allowed in page cache.
+	 */
+	const PAGINATION_PARAMS = array( 'pg', 'page', 'paged', 'product-page', 'cpage' );
+
+	/**
 	 * Built-in cookie prefixes that always bypass public page caching.
 	 */
 	const BYPASS_COOKIE_PREFIXES = array(
@@ -87,12 +92,15 @@ final class Rules {
 			}
 		}
 
-		$query          = isset( $context['query'] ) && is_array( $context['query'] ) ? $context['query'] : array();
-		$ignored_params = isset( $context['ignored_params'] ) && is_array( $context['ignored_params'] )
+		$query             = isset( $context['query'] ) && is_array( $context['query'] ) ? $context['query'] : array();
+		$ignored_params    = isset( $context['ignored_params'] ) && is_array( $context['ignored_params'] )
 			? $context['ignored_params']
 			: array();
-		$meaningful     = $this->normalize_query( $query, $ignored_params );
-		if ( ! empty( $meaningful ) ) {
+		$pagination_params = isset( $context['pagination_params'] ) && is_array( $context['pagination_params'] )
+			? $context['pagination_params']
+			: self::PAGINATION_PARAMS;
+		$meaningful        = $this->normalize_query( $query, $ignored_params );
+		if ( ! empty( $meaningful ) && ! $this->is_allowed_pagination_query( $meaningful, $pagination_params ) ) {
 			return false;
 		}
 
@@ -122,6 +130,43 @@ final class Rules {
 				if ( '' !== $ua_fragment && false !== stripos( $user_agent, $ua_fragment ) ) {
 					return false;
 				}
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * Return true when every query parameter is a safe positive-integer pagination arg.
+	 *
+	 * @param array<string, mixed>    $query             Normalized meaningful query arguments.
+	 * @param array<int, string>|null $pagination_params Optional allowed pagination parameter names.
+	 * @return bool
+	 */
+	public function is_allowed_pagination_query( array $query, array $pagination_params = null ) {
+		if ( empty( $query ) ) {
+			return false;
+		}
+
+		$allowed_raw = null === $pagination_params ? self::PAGINATION_PARAMS : $pagination_params;
+		$allowed     = array();
+		foreach ( $allowed_raw as $name ) {
+			$clean = strtolower( trim( (string) $name ) );
+			if ( '' !== $clean ) {
+				$allowed[] = $clean;
+			}
+		}
+		if ( empty( $allowed ) ) {
+			return false;
+		}
+
+		foreach ( $query as $key => $value ) {
+			$lower_key = strtolower( (string) $key );
+			if ( ! in_array( $lower_key, $allowed, true ) ) {
+				return false;
+			}
+			if ( ! is_scalar( $value ) || 1 !== preg_match( '/^[1-9][0-9]{0,3}$/', (string) $value ) ) {
+				return false;
 			}
 		}
 

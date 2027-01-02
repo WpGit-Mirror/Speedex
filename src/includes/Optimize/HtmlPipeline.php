@@ -146,7 +146,15 @@ final class HtmlPipeline {
 				$html = $lcp->boost_product_gallery( $html );
 			}
 			if ( $this->settings->get( 'perf_hints', false ) ) {
-				$lcp_img = $lcp->discover_lcp_image( $html );
+				$artifacts = new ArtifactCache();
+				$page_key  = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_unslash( $_SERVER['REQUEST_URI'] ) : '/'; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Hashed inside ArtifactCache::resolve_path().
+				$lcp_img   = $artifacts->get_hints( $page_key );
+				if ( ! is_array( $lcp_img ) || empty( $lcp_img['src'] ) ) {
+					$lcp_img = $lcp->discover_lcp_image( $html );
+					if ( is_array( $lcp_img ) && ! empty( $lcp_img['src'] ) ) {
+						$artifacts->set_hints( $page_key, $lcp_img );
+					}
+				}
 				if ( is_array( $lcp_img ) && ! empty( $lcp_img['src'] ) ) {
 					$html = $lcp->boost_lcp_image( $html, (string) $lcp_img['src'] );
 					$hint = $lcp->build_preload_hint( $lcp_img );
@@ -157,6 +165,7 @@ final class HtmlPipeline {
 					// Preload above-the-fold CSS background hero images with fetchpriority="high" for faster LCP discovery.
 					$bg_url = function_exists( 'esc_url' ) ? esc_url( $bg_match[1] ) : htmlspecialchars( $bg_match[1], ENT_QUOTES, 'UTF-8' );
 					if ( '' !== $bg_url ) {
+						$artifacts->set_hints( $page_key, array( 'src' => $bg_match[1] ) );
 						$html = $this->inject_into_head( $html, '<link rel="preload" as="image" href="' . $bg_url . '" fetchpriority="high">' );
 					}
 				}

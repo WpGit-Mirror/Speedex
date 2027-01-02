@@ -509,7 +509,7 @@
 			return;
 		}
 		var placeholders = {
-			url: 'https://example.com/sample-page/',
+			url: 'https://example.com/sample-page/\nhttps://example.com/sample-page/*',
 			tag: 'news-tag',
 			id: '123',
 			category: 'uncategorized'
@@ -557,6 +557,7 @@
 			'speedex-stat-files': stats.files,
 			'speedex-stat-size': stats.size,
 			'speedex-stat-modified': stats.last_modified,
+			'speedex-stat-last-preload': stats.last_preload,
 			'speedex-stat-queue': stats.queue_count,
 			'speedex-stat-needs-convert': stats.needs_convert,
 			'speedex-stat-modern-format': stats.modern_format,

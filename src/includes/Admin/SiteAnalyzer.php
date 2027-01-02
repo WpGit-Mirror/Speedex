@@ -432,7 +432,7 @@ final class SiteAnalyzer {
 		}
 
 		// Layer 3: Generic interactive UI/slider/animation script pattern detection (works for custom/private JS).
-		$ui_patterns = array( 'swiper', 'slick', 'owl', 'splide', 'carousel', 'slider', 'typed', 'gsap', 'splittext', 'morphext', 'animated-heading', 'back-to-top', 'smartmenus', 'mega-menu', 'sticky', 'imagesloaded', 'stylish-list' );
+		$ui_patterns = array( 'swiper', 'slick', 'owl', 'splide', 'carousel', 'slider', 'typed', 'gsap', 'splittext', 'morphext', 'animated-heading', 'back-to-top', 'smartmenus', 'mega-menu', 'sticky', 'imagesloaded', 'stylish-list', 'accordion', 'collapse-tab', 'tabs-handler', 'alpinejs', 'frontend-handlers' );
 		if ( preg_match_all( '/<script\b[^>]+src=["\']([^"\']+\.js)(?:\?[^"\']*)?["\']/i', $html, $src_matches ) ) {
 			foreach ( array_unique( $src_matches[1] ) as $script_src ) {
 				$lower_src = strtolower( (string) $script_src );

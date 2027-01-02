@@ -114,6 +114,11 @@ final class Settings {
 				'default' => self::default_ignored_params(),
 				'filter'  => 'param',
 			),
+			'cache_pagination_params'    => array(
+				'type'    => 'list',
+				'default' => array( 'pg', 'page', 'paged', 'product-page', 'cpage' ),
+				'filter'  => 'param',
+			),
 
 			// Assets & Core Web Vitals (INP / TBT / FCP).
 			'minify_html'                => array(

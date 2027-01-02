@@ -264,8 +264,9 @@ final class Plugin {
 		// Re-sync drop-in and WP_CACHE when reactivating a site with page_cache already enabled.
 		if ( $settings->get( 'page_cache', false ) && defined( 'WP_CONTENT_DIR' ) && defined( 'SPEEDEX_CACHE_DIR' ) ) {
 			$installer = new Installer();
-			$ttl       = max( 1, (int) $settings->get( 'cache_lifespan', 10 ) ) * 3600;
-			$installer->install( trailingslashit( WP_CONTENT_DIR ) . 'advanced-cache.php', SPEEDEX_CACHE_DIR, $ttl );
+			$ttl       = max( 1, (int) $settings->get( 'cache_lifespan', 1 ) ) * 3600;
+			$pg_params = $settings->get( 'cache_pagination_params', null );
+			$installer->install( trailingslashit( WP_CONTENT_DIR ) . 'advanced-cache.php', SPEEDEX_CACHE_DIR, $ttl, false, is_array( $pg_params ) ? $pg_params : null );
 			$installer->enable_wp_cache();
 		}
 	}

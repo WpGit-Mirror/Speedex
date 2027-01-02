@@ -22,11 +22,12 @@ final class PageFile {
 	 * @param string $base_dir    Base Speedex cache directory (e.g. wp-content/cache/speedex).
 	 * @param string $host        HTTP host header.
 	 * @param string $request_uri Request URI (path + optional query).
-	 * @param bool   $is_mobile   Whether this variant is for mobile devices.
-	 * @param bool   $is_ssl      Whether the request is HTTPS.
+	 * @param bool                    $is_mobile         Whether this variant is for mobile devices.
+	 * @param bool                    $is_ssl            Whether the request is HTTPS.
+	 * @param array<int, string>|null $pagination_params Optional allowed pagination parameter names.
 	 * @return string Empty string if host or path is invalid.
 	 */
-	public function path_for_request( $base_dir, $host, $request_uri, $is_mobile = false, $is_ssl = true ) {
+	public function path_for_request( $base_dir, $host, $request_uri, $is_mobile = false, $is_ssl = true, array $pagination_params = null ) {
 		$base_dir = rtrim( str_replace( '\\', '/', (string) $base_dir ), '/' );
 		if ( '' === $base_dir ) {
 			return '';
@@ -37,13 +38,62 @@ final class PageFile {
 			return '';
 		}
 
-		$safe_path = $this->sanitize_uri_path( $request_uri );
-		$scheme    = $is_ssl ? 'https' : 'http';
-		$filename  = $is_mobile ? 'index-mobile.html' : 'index.html';
+		$safe_path  = $this->sanitize_uri_path( $request_uri );
+		$page_token = $this->pagination_subdir( $request_uri, $pagination_params );
+		$scheme     = $is_ssl ? 'https' : 'http';
+		$filename   = $is_mobile ? 'index-mobile.html' : 'index.html';
 
 		$relative = '' === $safe_path ? '' : $safe_path . '/';
+		if ( '' !== $page_token ) {
+			$relative .= $page_token . '/';
+		}
 
 		return $base_dir . '/pages/' . $scheme . '/' . $safe_host . '/' . $relative . $filename;
+	}
+
+	/**
+	 * Build a deterministic subdirectory token for safe numeric pagination query parameters.
+	 *
+	 * @param string                  $request_uri       Raw request URI including optional query string.
+	 * @param array<int, string>|null $pagination_params Optional allowed pagination parameter names.
+	 * @return string e.g. '__q-pg-2', or empty string when no pagination query exists.
+	 */
+	public function pagination_subdir( $request_uri, array $pagination_params = null ) {
+		$pos = strpos( (string) $request_uri, '?' );
+		if ( false === $pos ) {
+			return '';
+		}
+
+		$query_str = substr( (string) $request_uri, $pos + 1 );
+		if ( '' === $query_str ) {
+			return '';
+		}
+
+		$params = array();
+		parse_str( $query_str, $params );
+		if ( ! is_array( $params ) || empty( $params ) ) {
+			return '';
+		}
+
+		$allowed_raw = null === $pagination_params ? Rules::PAGINATION_PARAMS : $pagination_params;
+		$allowed     = array();
+		foreach ( $allowed_raw as $name ) {
+			$clean = strtolower( trim( (string) $name ) );
+			if ( '' !== $clean ) {
+				$allowed[] = $clean;
+			}
+		}
+
+		$parts = array();
+		ksort( $params );
+		foreach ( $params as $key => $value ) {
+			$lower = strtolower( (string) $key );
+			if ( in_array( $lower, $allowed, true ) && is_scalar( $value ) && 1 === preg_match( '/^[1-9][0-9]{0,3}$/', (string) $value ) ) {
+				$parts[] = $lower . '-' . (string) $value;
+			}
+		}
+
+		return empty( $parts ) ? '' : '__q-' . implode( '-', $parts );
 	}
 
 	/**

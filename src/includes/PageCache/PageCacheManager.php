@@ -210,6 +210,7 @@ final class PageCacheManager {
 			'cookies'             => $this->sanitized_cookie_keys(),
 			'user_agent'          => isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) : '',
 			'ignored_params'      => (array) $this->settings->get( 'cache_ignored_params', array() ),
+			'pagination_params'   => (array) $this->settings->get( 'cache_pagination_params', Rules::PAGINATION_PARAMS ),
 			'exclude_urls'        => (array) $this->settings->get( 'cache_exclude_urls', array() ),
 			'exclude_cookies'     => (array) $this->settings->get( 'cache_exclude_cookies', array() ),
 			'exclude_user_agents' => (array) $this->settings->get( 'cache_exclude_user_agents', array() ),
@@ -222,32 +223,56 @@ final class PageCacheManager {
 		$host      = isset( $_SERVER['HTTP_HOST'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) : '';
 		$is_mobile = (bool) $this->settings->get( 'cache_mobile', true ) && $this->rules->is_mobile( $context['user_agent'] );
 		$is_ssl    = function_exists( 'is_ssl' ) ? is_ssl() : false;
-		$target    = $this->page_file->path_for_request( SPEEDEX_CACHE_DIR, $host, $context['uri'], $is_mobile, $is_ssl );
+		$target    = $this->page_file->path_for_request( SPEEDEX_CACHE_DIR, $host, $context['uri'], $is_mobile, $is_ssl, $context['pagination_params'] );
 
 		if ( '' === $target ) {
 			return;
 		}
 
-		// Bypass cache serving when ?nospeedex=1 or SPEEDEX_DISABLE is set.
-		$pipeline = new HtmlPipeline( $this->settings );
-		if ( ! $pipeline->is_bypassed() ) {
-			$ttl_seconds = max( 60, (int) $this->settings->get( 'cache_lifespan', 10 ) * 3600 );
+		// Bypass cache serving when ?nospeedex=1, SPEEDEX_DISABLE, or background Preload refresh is active.
+		$is_preload_req = isset( $_SERVER['HTTP_X_SPEEDEX_PRELOAD'] ) && '1' === sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_SPEEDEX_PRELOAD'] ) );
+		$pipeline       = new HtmlPipeline( $this->settings );
+		if ( ! $pipeline->is_bypassed() && ! $is_preload_req ) {
+			$ttl_seconds = max( 60, (int) $this->settings->get( 'cache_lifespan', 1 ) * 3600 );
 			if ( is_file( $target ) && is_readable( $target ) ) {
-				$mtime = filemtime( $target );
-				if ( false !== $mtime && ( time() - $mtime ) < $ttl_seconds ) {
-					if ( ! headers_sent() ) {
-						header( 'Content-Type: text/html; charset=UTF-8' );
-						header( 'X-Speedex-Cache: HIT' );
-						if ( $this->settings->get( 'cache_samples', false ) ) {
-							header( 'Server-Timing: speedex;desc="hit"' );
+				$mtime       = filemtime( $target );
+				$cache_state = ( false !== $mtime && ( time() - $mtime ) < $ttl_seconds ) ? 'HIT' : 'STALE';
+				if ( 'STALE' === $cache_state && $this->settings->get( 'cache_preload', false ) && '' !== $host ) {
+					$scheme      = $is_ssl ? 'https' : 'http';
+					$current_url = $scheme . '://' . $host . $context['uri'];
+					$swr_key     = 'speedex_swr_' . substr( md5( $current_url ), 0, 12 );
+					if ( function_exists( 'get_transient' ) && ! get_transient( $swr_key ) ) {
+						if ( function_exists( 'set_transient' ) ) {
+							set_transient( $swr_key, 1, 300 );
 						}
+						$this->preload->enqueue_urls( array( $current_url ) );
+						$this->schedule_preload_soon();
 					}
-					$accept   = isset( $_SERVER['HTTP_ACCEPT_ENCODING'] ) ? (string) sanitize_text_field( wp_unslash( $_SERVER['HTTP_ACCEPT_ENCODING'] ) ) : '';
-					$zlib_raw = strtolower( trim( (string) ini_get( 'zlib.output_compression' ) ) );
-					$zlib_on  = ( '' !== $zlib_raw && '0' !== $zlib_raw && 'off' !== $zlib_raw );
-					$handlers = function_exists( 'ob_list_handlers' ) ? ob_list_handlers() : array();
-					$ob_gz    = is_array( $handlers ) && in_array( 'ob_gzhandler', $handlers, true );
-					if ( ! headers_sent() && ! $zlib_on && ! $ob_gz && false !== stripos( $accept, 'gzip' ) && is_file( $target . '.gz' ) && is_readable( $target . '.gz' ) ) {
+				}
+				if ( ! headers_sent() ) {
+					header( 'Content-Type: text/html; charset=UTF-8' );
+					header( 'X-Speedex-Cache: ' . $cache_state );
+					if ( $this->settings->get( 'cache_samples', false ) ) {
+						header( 'Server-Timing: speedex;desc="' . strtolower( $cache_state ) . '"' );
+					}
+				}
+				$accept   = isset( $_SERVER['HTTP_ACCEPT_ENCODING'] ) ? (string) sanitize_text_field( wp_unslash( $_SERVER['HTTP_ACCEPT_ENCODING'] ) ) : '';
+				$zlib_raw = strtolower( trim( (string) ini_get( 'zlib.output_compression' ) ) );
+				$zlib_on  = ( '' !== $zlib_raw && '0' !== $zlib_raw && 'off' !== $zlib_raw );
+				$handlers = function_exists( 'ob_list_handlers' ) ? ob_list_handlers() : array();
+				$ob_gz    = is_array( $handlers ) && in_array( 'ob_gzhandler', $handlers, true );
+				if ( ! headers_sent() && ! $zlib_on && ! $ob_gz ) {
+					if ( false !== stripos( $accept, 'br' ) && is_file( $target . '.br' ) && is_readable( $target . '.br' ) ) {
+						header( 'Content-Encoding: br' );
+						header( 'Vary: Accept-Encoding' );
+						$br_size = filesize( $target . '.br' );
+						if ( false !== $br_size ) {
+							header( 'Content-Length: ' . $br_size );
+						}
+						readfile( $target . '.br' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile -- Streams pre-compressed local static cache file.
+						exit;
+					}
+					if ( false !== stripos( $accept, 'gzip' ) && is_file( $target . '.gz' ) && is_readable( $target . '.gz' ) ) {
 						header( 'Content-Encoding: gzip' );
 						header( 'Vary: Accept-Encoding' );
 						$gz_size = filesize( $target . '.gz' );
@@ -257,9 +282,9 @@ final class PageCacheManager {
 						readfile( $target . '.gz' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile -- Streams pre-compressed local static cache file.
 						exit;
 					}
-					readfile( $target ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile -- Streams local static HTML cache file.
-					exit;
 				}
+				readfile( $target ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile -- Streams local static HTML cache file.
+				exit;
 			}
 		}
 
@@ -451,6 +476,7 @@ final class PageCacheManager {
 	public function start_manual_preload( $immediate_batch = 2 ) {
 		$this->preload->clear_discovery();
 		$this->preload->queue_all();
+		$this->preload->record_last_run();
 		$warm_mobile = (bool) $this->settings->get( 'cache_mobile', true );
 		$summary     = $this->preload->run_next_batch( min( 2, max( 1, (int) $immediate_batch ) ), $warm_mobile );
 		if ( $summary['remaining'] > 0 ) {
@@ -557,7 +583,13 @@ final class PageCacheManager {
 			}
 			return;
 		}
+		$lifespan_seconds = max( 1, (int) $this->settings->get( 'cache_lifespan', 1 ) ) * 3600;
+		$last_run         = $this->preload->get_last_run();
+		if ( $last_run > 0 && ( time() - $last_run ) < $lifespan_seconds ) {
+			return;
+		}
 		if ( 0 === $this->preload->queue_count() && ! $this->preload->needs_discovery() ) {
+			$this->preload->record_last_run();
 			$this->preload->schedule_discovery();
 			$this->schedule_preload_soon();
 		}

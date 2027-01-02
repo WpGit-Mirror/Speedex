@@ -17,6 +17,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Preload {
 
 	/**
+	 * WordPress option key storing the Unix timestamp of the last Preload run.
+	 */
+	const LAST_RUN_OPTION = 'speedex_preload_last_run';
+
+	/**
 	 * WordPress option key storing queued URLs awaiting preload.
 	 */
 	const QUEUE_OPTION = 'speedex_preload_queue';
@@ -515,6 +520,31 @@ final class Preload {
 	}
 
 	/**
+	 * Persist the Unix timestamp of the latest Preload cycle (manual or automatic sweep).
+	 *
+	 * @param int|null $timestamp Optional Unix timestamp; defaults to current time.
+	 * @return void
+	 */
+	public function record_last_run( $timestamp = null ) {
+		if ( function_exists( 'update_option' ) ) {
+			$ts = null === $timestamp ? time() : (int) $timestamp;
+			update_option( self::LAST_RUN_OPTION, $ts, false );
+		}
+	}
+
+	/**
+	 * Return the Unix timestamp of the latest Preload cycle, or 0 if never run.
+	 *
+	 * @return int
+	 */
+	public function get_last_run() {
+		if ( ! function_exists( 'get_option' ) ) {
+			return 0;
+		}
+		return (int) get_option( self::LAST_RUN_OPTION, 0 );
+	}
+
+	/**
 	 * Discover same-host public URLs from standard WordPress and SEO plugin XML sitemaps.
 	 *
 	 * @param int $limit Maximum URLs to collect.
@@ -655,7 +685,8 @@ final class Preload {
 				'sslverify'   => $sslverify,
 				'user-agent'  => $ua,
 				'headers'     => array(
-					'Accept-Encoding' => 'gzip, deflate',
+					'Accept-Encoding'   => 'gzip, deflate',
+					'X-Speedex-Preload' => '1',
 				),
 			)
 		);

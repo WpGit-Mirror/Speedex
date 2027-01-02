@@ -99,6 +99,7 @@ require_once dirname( __DIR__ ) . '/src/includes/Admin/AdminBar.php';
 require_once dirname( __DIR__ ) . '/src/includes/Admin/PresetsAndTransfer.php';
 require_once dirname( __DIR__ ) . '/src/includes/Admin/ConflictNotice.php';
 require_once dirname( __DIR__ ) . '/src/includes/Admin/SiteAnalyzer.php';
+require_once dirname( __DIR__ ) . '/src/includes/Optimize/ArtifactCache.php';
 require_once dirname( __DIR__ ) . '/src/includes/Optimize/HtmlPipeline.php';
 
 $passed = 0;
@@ -327,7 +328,7 @@ $installer = new \Speedex\PageCache\Installer();
 $dropin_code = $installer->build_dropin( '/tmp/cache/speedex', 3600 );
 speedex_assert( true === $installer->is_speedex_dropin( $dropin_code ), 'detects Speedex drop-in ownership marker' );
 speedex_assert( false === $installer->is_speedex_dropin( "<?php // another cache plugin\n" ), 'rejects foreign drop-in' );
-speedex_assert( false !== strpos( $dropin_code, 'X-Speedex-Cache: HIT' ), 'drop-in emits HIT header' );
+speedex_assert( false !== strpos( $dropin_code, 'X-Speedex-Cache: ' ) && false !== strpos( $dropin_code, "'HIT'" ) && false !== strpos( $dropin_code, "'STALE'" ), 'drop-in emits HIT/STALE cache header' );
 speedex_assert( false !== strpos( $dropin_code, 'Content-Encoding: gzip' ), 'drop-in supports pre-compressed gzip' );
 
 // --- PageCacheManager tests ---
@@ -818,6 +819,24 @@ speedex_assert( false !== strpos( $dropin_src, 'zlib.output_compression' ), 'dro
 speedex_assert( false !== strpos( $dropin_src, 'ob_gzhandler' ), 'drop-in guards against ob_gzhandler double-gzip' );
 speedex_assert( false !== strpos( $dropin_src, 'Content-Length: ' ), 'drop-in sends Content-Length header with gzip payload' );
 speedex_assert( false !== strpos( $dropin_src, "Content-Encoding: br" ) && false !== strpos( $dropin_src, "'.br'" ), 'drop-in supports pre-compressed Brotli (.br) before gzip' );
+speedex_assert( false !== strpos( $dropin_src, 'HTTP_X_SPEEDEX_PRELOAD' ) && false !== strpos( $dropin_src, "'STALE'" ), 'drop-in supports Stale-While-Revalidate and preload bypass' );
+speedex_assert( false !== strpos( $dropin_src, "'' !== \$speedex_page_token" ), 'drop-in hands expired paginated pages to PageCacheManager for on-demand SWR refresh' );
+
+// --- Pagination query caching tests ---
+$pg_rules = new \Speedex\PageCache\Rules();
+speedex_assert( true === $pg_rules->is_cacheable_request( array( 'method' => 'GET', 'uri' => '/plugins/?pg=2', 'query' => array( 'pg' => '2' ) ) ), 'Rules allows numeric pagination query ?pg=2' );
+speedex_assert( false === $pg_rules->is_cacheable_request( array( 'method' => 'GET', 'uri' => '/plugins/?pg=abc', 'query' => array( 'pg' => 'abc' ) ) ), 'Rules rejects non-numeric pagination query ?pg=abc' );
+speedex_assert( false === $pg_rules->is_cacheable_request( array( 'method' => 'GET', 'uri' => '/plugins/?pg=2&foo=bar', 'query' => array( 'pg' => '2', 'foo' => 'bar' ) ) ), 'Rules rejects mixed arbitrary query args' );
+$pg_file = new \Speedex\PageCache\PageFile();
+speedex_assert( '/tmp/cache/pages/https/example.com/plugins/__q-pg-2/index.html' === $pg_file->path_for_request( '/tmp/cache', 'example.com', '/plugins/?pg=2', false, true ), 'PageFile isolates ?pg=2 into __q-pg-2 subdir' );
+
+// --- Unified ArtifactCache tests ---
+$artifacts = new \Speedex\Optimize\ArtifactCache();
+speedex_assert( '/tmp/speedex/hints/' . md5( '/about/' ) . '.json' === $artifacts->resolve_path( '/tmp/speedex', 'hints', '/about/', 'json' ), 'ArtifactCache resolves hints path inside speedex root' );
+speedex_assert( '/tmp/speedex/rucss/' . md5( '/|async' ) . '.css' === $artifacts->resolve_path( '/tmp/speedex', 'rucss', '/|async', 'css' ), 'ArtifactCache resolves rucss path inside speedex root' );
+speedex_assert( '/tmp/speedex/min/' . md5( '/|assets' ) . '.css' === $artifacts->resolve_path( '/tmp/speedex', 'min', '/|assets', 'css' ), 'ArtifactCache resolves min path inside speedex root' );
+speedex_assert( '' === $artifacts->resolve_path( '/tmp/speedex', 'evil', '/a/', 'php' ), 'ArtifactCache rejects unknown buckets' );
+speedex_assert( '' === $artifacts->resolve_path( '/tmp/speedex', 'hints', '/a/', 'php!' ), 'ArtifactCache rejects invalid extensions' );
 
 // --- Purge wildcard prefix tests ---
 $purge_obj = new \Speedex\PageCache\Purge();

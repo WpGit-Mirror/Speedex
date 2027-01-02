@@ -39,15 +39,25 @@ final class Installer {
 	/**
 	 * Generate the standalone advanced-cache.php drop-in source code.
 	 *
-	 * @param string $base_dir    Base Speedex cache directory path.
-	 * @param int    $ttl_seconds Default cache TTL in seconds.
+	 * @param string                  $base_dir          Base Speedex cache directory path.
+	 * @param int                     $ttl_seconds       Default cache TTL in seconds.
+	 * @param array<int, string>|null $pagination_params Optional allowed pagination parameter names.
 	 * @return string
 	 */
-	public function build_dropin( $base_dir, $ttl_seconds = 36000 ) {
+	public function build_dropin( $base_dir, $ttl_seconds = 36000, array $pagination_params = null ) {
 		$clean_base = rtrim( str_replace( '\\', '/', (string) $base_dir ), '/' );
 		$safe_base  = "'" . addcslashes( $clean_base, "\\'" ) . "'";
 		$safe_ttl   = max( 60, (int) $ttl_seconds );
 		$marker     = self::MARKER;
+		$pg_raw     = null === $pagination_params ? array( 'pg', 'page', 'paged', 'product-page', 'cpage' ) : $pagination_params;
+		$pg_clean   = array();
+		foreach ( $pg_raw as $pg_item ) {
+			$pg_name = strtolower( trim( (string) $pg_item ) );
+			if ( '' !== $pg_name && 1 === preg_match( '/^[a-z0-9_\-]+$/', $pg_name ) && ! in_array( $pg_name, $pg_clean, true ) ) {
+				$pg_clean[] = "'" . $pg_name . "'";
+			}
+		}
+		$pg_literal = 'array( ' . implode( ', ', $pg_clean ) . ' )';
 
 		$lines = array(
 			'<?php',
@@ -60,8 +70,25 @@ final class Installer {
 			"\treturn;",
 			'}',
 			'',
-			'if ( ! empty( $_GET ) ) {',
+			"// Always bypass cache when background preload requests a fresh replacement.",
+			"if ( ! empty( \$_SERVER['HTTP_X_SPEEDEX_PRELOAD'] ) && '1' === (string) \$_SERVER['HTTP_X_SPEEDEX_PRELOAD'] ) {",
 			"\treturn;",
+			'}',
+			'',
+			"\$speedex_page_token = '';",
+			'if ( ! empty( $_GET ) ) {',
+			"\t\$speedex_allowed_pg = {$pg_literal};",
+			"\t\$speedex_pg_parts   = array();",
+			"\t\$speedex_get_sorted = \$_GET;",
+			"\tksort( \$speedex_get_sorted );",
+			"\tforeach ( \$speedex_get_sorted as \$speedex_gk => \$speedex_gv ) {",
+			"\t\t\$speedex_lk = strtolower( (string) \$speedex_gk );",
+			"\t\tif ( ! in_array( \$speedex_lk, \$speedex_allowed_pg, true ) || ! is_scalar( \$speedex_gv ) || 1 !== preg_match( '/^[1-9][0-9]{0,3}$/', (string) \$speedex_gv ) ) {",
+			"\t\t\treturn;",
+			"\t\t}",
+			"\t\t\$speedex_pg_parts[] = \$speedex_lk . '-' . (string) \$speedex_gv;",
+			"\t}",
+			"\t\$speedex_page_token = empty( \$speedex_pg_parts ) ? '' : '__q-' . implode( '-', \$speedex_pg_parts );",
 			'}',
 			'',
 			'if ( isset( $_COOKIE ) && is_array( $_COOKIE ) ) {',
@@ -94,24 +121,29 @@ final class Installer {
 			"\$speedex_mobile = 1 === preg_match( '/Mobile|Android|Silk\\/|Kindle|BlackBerry|Opera Mini|Opera Mobi|iPhone|iPod/i', \$speedex_ua );",
 			"\$speedex_file   = \$speedex_mobile ? 'index-mobile.html' : 'index.html';",
 			'',
-			"\$speedex_path = trim( str_replace( array( '\\\\', \"\\0\" ), '', rawurldecode( \$speedex_uri ) ), '/' );",
+			"\$speedex_uri_path = ( false === strpos( \$speedex_uri, '?' ) ) ? \$speedex_uri : substr( \$speedex_uri, 0, strpos( \$speedex_uri, '?' ) );",
+			"\$speedex_path = trim( str_replace( array( '\\\\', \"\\0\" ), '', rawurldecode( \$speedex_uri_path ) ), '/' );",
 			"if ( false !== strpos( \$speedex_path, '..' ) ) {",
 			"\treturn;",
 			'}',
 			'',
-			"\$speedex_target = {$safe_base} . '/pages/' . \$speedex_scheme . '/' . \$speedex_host . '/' . ( '' === \$speedex_path ? '' : \$speedex_path . '/' ) . \$speedex_file;",
+			"\$speedex_rel = ( '' === \$speedex_path ? '' : \$speedex_path . '/' ) . ( '' === \$speedex_page_token ? '' : \$speedex_page_token . '/' );",
+			"\$speedex_target = {$safe_base} . '/pages/' . \$speedex_scheme . '/' . \$speedex_host . '/' . \$speedex_rel . \$speedex_file;",
 			'if ( ! is_file( $speedex_target ) || ! is_readable( $speedex_target ) ) {',
 			"\treturn;",
 			'}',
 			'',
+			"// Stale-While-Revalidate: never drop/block expired cache files for visitors; preload replaces them in background.",
+			"// For expired paginated pages (__q-*), hand off once to PageCacheManager so it queues that single URL for background refresh while still serving STALE immediately.",
 			'$speedex_mtime = filemtime( $speedex_target );',
-			"if ( false === \$speedex_mtime || ( time() - \$speedex_mtime ) >= {$safe_ttl} ) {",
+			"\$speedex_state = ( false !== \$speedex_mtime && ( time() - \$speedex_mtime ) < {$safe_ttl} ) ? 'HIT' : 'STALE';",
+			"if ( 'STALE' === \$speedex_state && '' !== \$speedex_page_token ) {",
 			"\treturn;",
 			'}',
 			'',
 			'if ( ! headers_sent() ) {',
 			"\theader( 'Content-Type: text/html; charset=UTF-8' );",
-			"\theader( 'X-Speedex-Cache: HIT' );",
+			"\theader( 'X-Speedex-Cache: ' . \$speedex_state );",
 			'}',
 			'',
 			"\$speedex_accept   = isset( \$_SERVER['HTTP_ACCEPT_ENCODING'] ) ? (string) \$_SERVER['HTTP_ACCEPT_ENCODING'] : '';",
@@ -153,12 +185,14 @@ final class Installer {
 	/**
 	 * Install the Speedex drop-in when safe (does not overwrite foreign drop-ins).
 	 *
-	 * @param string $dropin_path Absolute path to wp-content/advanced-cache.php.
-	 * @param string $base_dir    Base Speedex cache directory path.
-	 * @param int    $ttl_seconds Default cache TTL in seconds.
+	 * @param string                  $dropin_path       Absolute path to wp-content/advanced-cache.php.
+	 * @param string                  $base_dir          Base Speedex cache directory path.
+	 * @param int                     $ttl_seconds       Default cache TTL in seconds.
+	 * @param bool                    $force_replace     Whether to overwrite a foreign drop-in.
+	 * @param array<int, string>|null $pagination_params Optional allowed pagination parameter names.
 	 * @return bool True on success, false if refused or write failed.
 	 */
-	public function install( $dropin_path, $base_dir, $ttl_seconds = 36000, $force_replace = false ) {
+	public function install( $dropin_path, $base_dir, $ttl_seconds = 36000, $force_replace = false, array $pagination_params = null ) {
 		$filesystem = $this->get_filesystem();
 		if ( null === $filesystem ) {
 			return false;
@@ -171,7 +205,7 @@ final class Installer {
 			}
 		}
 
-		$source = $this->build_dropin( $base_dir, $ttl_seconds );
+		$source = $this->build_dropin( $base_dir, $ttl_seconds, $pagination_params );
 
 		return (bool) $filesystem->put_contents( $dropin_path, $source, FS_CHMOD_FILE );
 	}

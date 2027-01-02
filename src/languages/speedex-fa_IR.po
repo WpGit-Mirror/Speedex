@@ -2103,3 +2103,27 @@ msgstr "پیش‌دریافت فوری لینک‌ها (Hover)"
 #: includes/Admin/AdminPage.php
 msgid "Preload internal links on hover or touch so navigating between cached pages feels instant."
 msgstr "با رفتن موس یا لمس لینک‌های داخلی، صفحه مقصد در پس‌زمینه پیش‌بارگذاری می‌شود تا جابه‌جایی بین صفحات تقریباً آنی باشد."
+
+#: includes/Admin/AdminPage.php
+msgid "Cached Pagination Parameters"
+msgstr "پارامترهای صفحه‌بندی قابل کش"
+
+#: includes/Admin/AdminPage.php
+msgid "Numeric pagination query parameters cached separately (e.g. ?pg=2). They refresh lazily on visit without flooding Preload (one per line)."
+msgstr "پارامترهای عددی صفحه‌بندی که به‌صورت مجزا کش می‌شوند (مثل ?pg=2). پس از انقضا فقط با بازدید واقعی و بدون شلوغ کردن صف Preload تازه‌سازی می‌شوند (هر مورد در یک خط)."
+
+#: includes/Admin/AdminPage.php
+msgid "Last Preload: Not run yet"
+msgstr "آخرین پیش‌بارگذاری: هنوز اجرا نشده"
+
+#: includes/Admin/AdminPage.php
+msgid "Last Preload: Today at %s"
+msgstr "آخرین پیش‌بارگذاری: امروز ساعت %s"
+
+#: includes/Admin/AdminPage.php
+msgid "Last Preload: Yesterday at %s"
+msgstr "آخرین پیش‌بارگذاری: دیروز ساعت %s"
+
+#: includes/Admin/AdminPage.php
+msgid "Last Preload: %1$s at %2$s"
+msgstr "آخرین پیش‌بارگذاری: %1$s ساعت %2$s"

@@ -565,8 +565,9 @@ final class AdminPage {
 			$installer = new \Speedex\PageCache\Installer();
 			$dropin    = WP_CONTENT_DIR . '/advanced-cache.php';
 			if ( ! empty( $saved['page_cache'] ) ) {
-				$ttl = max( 60, (int) $saved['cache_lifespan'] * 3600 );
-				$installer->install( $dropin, SPEEDEX_CACHE_DIR, $ttl );
+				$ttl       = max( 60, (int) $saved['cache_lifespan'] * 3600 );
+				$pg_params = isset( $saved['cache_pagination_params'] ) && is_array( $saved['cache_pagination_params'] ) ? $saved['cache_pagination_params'] : null;
+				$installer->install( $dropin, SPEEDEX_CACHE_DIR, $ttl, false, $pg_params );
 				$installer->enable_wp_cache();
 			} else {
 				$installer->uninstall( $dropin );
@@ -655,12 +656,42 @@ final class AdminPage {
 			'files'         => number_format_i18n( (int) $cache['files'] ),
 			'size'          => (string) size_format( (int) $cache['size_bytes'], 1 ),
 			'last_modified' => $last_modified,
+			'last_preload'  => $this->format_last_preload_label(),
 			'queue_count'   => number_format_i18n( (int) $cache['queue_count'] ),
 			'needs_convert' => number_format_i18n( (int) $heavy['needs_convert'] ),
 			'modern_format' => number_format_i18n( (int) $heavy['modern_format'] ),
 			'myisam_count'  => number_format_i18n( (int) $heavy['myisam_count'] ),
 			'orphan_count'  => number_format_i18n( (int) $heavy['orphan_count'] ),
 		);
+	}
+
+	/**
+	 * Format the last Preload cycle timestamp in the site's local timezone.
+	 *
+	 * @return string
+	 */
+	private function format_last_preload_label() {
+		$ts = ( new \Speedex\PageCache\Preload() )->get_last_run();
+		if ( $ts <= 0 ) {
+			return __( 'Last Preload: Not run yet', 'speedex' );
+		}
+
+		$time_str = function_exists( 'wp_date' ) ? wp_date( 'H:i', $ts ) : gmdate( 'H:i', $ts );
+		$run_day  = function_exists( 'wp_date' ) ? wp_date( 'Y-m-d', $ts ) : gmdate( 'Y-m-d', $ts );
+		$today    = function_exists( 'wp_date' ) ? wp_date( 'Y-m-d' ) : gmdate( 'Y-m-d' );
+		$yday     = function_exists( 'wp_date' ) ? wp_date( 'Y-m-d', time() - 86400 ) : gmdate( 'Y-m-d', time() - 86400 );
+
+		if ( $run_day === $today ) {
+			/* translators: %s: local time in HH:MM format. */
+			return sprintf( __( 'Last Preload: Today at %s', 'speedex' ), $time_str );
+		}
+		if ( $run_day === $yday ) {
+			/* translators: %s: local time in HH:MM format. */
+			return sprintf( __( 'Last Preload: Yesterday at %s', 'speedex' ), $time_str );
+		}
+
+		/* translators: 1: date in YYYY-MM-DD format, 2: local time in HH:MM format. */
+		return sprintf( __( 'Last Preload: %1$s at %2$s', 'speedex' ), $run_day, $time_str );
 	}
 
 	/**
@@ -2122,6 +2153,8 @@ final class AdminPage {
 									<?php esc_html_e( 'Live summary of pages and compressed files currently stored by Speedex.', 'speedex' ); ?>
 									<br>
 									<small><?php esc_html_e( 'Live stats refresh automatically every 30 seconds while this tab is open.', 'speedex' ); ?></small>
+									<br>
+									<small id="speedex-stat-last-preload"><?php echo esc_html( $this->format_last_preload_label() ); ?></small>
 								</p>
 								<div class="speedex-metrics-grid">
 									<div class="speedex-metric-tile">
@@ -2270,6 +2303,7 @@ final class AdminPage {
 								<?php
 								$this->render_textarea( 'cache_ignore_cookies', __( 'Ignored Cookies', 'speedex' ), __( 'Pages setting these cookies remain cacheable (one per line).', 'speedex' ), 'viewed_cookie', $values, 'page_cache' );
 								$this->render_textarea( 'cache_ignored_params', __( 'Ignored Query Parameters', 'speedex' ), __( 'Tracking parameters that still serve the cached page (one per line).', 'speedex' ), "utm_source\nutm_medium\nfbclid", $values, 'page_cache' );
+								$this->render_textarea( 'cache_pagination_params', __( 'Cached Pagination Parameters', 'speedex' ), __( 'Numeric pagination query parameters cached separately (e.g. ?pg=2). They refresh lazily on visit without flooding Preload (one per line).', 'speedex' ), "pg\npage\npaged\nproduct-page\ncpage", $values, 'page_cache' );
 								?>
 							</div>
 						</section>
@@ -2837,7 +2871,7 @@ final class AdminPage {
 
 											<hr style="margin: 18px 0; border: 0; border-top: 1px solid var(--sx-border);">
 											<h3><?php esc_html_e( 'Purge By...', 'speedex' ); ?></h3>
-											<p class="speedex-card-desc"><?php esc_html_e( 'Enter one item per line. For URLs, use an exact address (e.g. https://example.com/blog/) to purge only that page, or end with /* (e.g. https://example.com/blog/*) to purge that page and all pages under it.', 'speedex' ); ?></p>
+											<p class="speedex-card-desc"><?php esc_html_e( 'Enter one URL, tag slug, post ID, or category slug per line.', 'speedex' ); ?></p>
 											<div class="speedex-segmented" role="group" data-target-input="speedex-purge-by-type" style="margin-bottom: 10px;">
 												<input id="speedex-purge-by-type" type="hidden" name="purge_by_type" value="url" form="speedex-purge-list-form">
 												<button type="button" class="speedex-seg-btn is-active" data-value="url" aria-pressed="true"><?php esc_html_e( 'URL', 'speedex' ); ?></button>
@@ -2845,7 +2879,7 @@ final class AdminPage {
 												<button type="button" class="speedex-seg-btn" data-value="id" aria-pressed="false"><?php esc_html_e( 'Post ID', 'speedex' ); ?></button>
 												<button type="button" class="speedex-seg-btn" data-value="category" aria-pressed="false"><?php esc_html_e( 'Category', 'speedex' ); ?></button>
 											</div>
-											<textarea id="speedex-purge-items" form="speedex-purge-list-form" name="purge_items" class="speedex-textarea" placeholder="https://example.com/blog/&#10;https://example.com/blog/*"></textarea>
+											<textarea id="speedex-purge-items" form="speedex-purge-list-form" name="purge_items" class="speedex-textarea" placeholder="https://example.com/sample-page/&#10;https://example.com/sample-page/*"></textarea>
 											<p style="margin-top: 10px;">
 												<button id="speedex-purge-list-btn" type="button" class="speedex-btn speedex-btn-primary">
 													<?php esc_html_e( 'Purge List', 'speedex' ); ?>
