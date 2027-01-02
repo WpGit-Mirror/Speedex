@@ -822,6 +822,12 @@ speedex_assert( false !== strpos( $dropin_src, "Content-Encoding: br" ) && false
 speedex_assert( false !== strpos( $dropin_src, 'HTTP_X_SPEEDEX_PRELOAD' ) && false !== strpos( $dropin_src, "'STALE'" ), 'drop-in supports Stale-While-Revalidate and preload bypass' );
 speedex_assert( false !== strpos( $dropin_src, "'' !== \$speedex_page_token" ), 'drop-in hands expired paginated pages to PageCacheManager for on-demand SWR refresh' );
 
+// --- Direct cache directory access protection tests ---
+$ht_block = ( new \Speedex\Server\HtaccessManager() )->build_block( array( 'page_cache' => true ) );
+speedex_assert( false !== strpos( $ht_block, 'THE_REQUEST' ) && false !== strpos( $ht_block, '(pages|hints)/' ), 'HtaccessManager blocks direct HTTP access to pages/ and hints/ while keeping internal rewrites and fonts/ public' );
+$ng_conf = ( new \Speedex\Server\NginxConfig() )->generate( array( 'page_cache' => true ) );
+speedex_assert( false !== strpos( $ng_conf, 'wp-content/cache/speedex/(pages|hints)/' ) && false !== strpos( $ng_conf, 'internal;' ), 'NginxConfig marks pages/ and hints/ as internal only' );
+
 // --- Pagination query caching tests ---
 $pg_rules = new \Speedex\PageCache\Rules();
 speedex_assert( true === $pg_rules->is_cacheable_request( array( 'method' => 'GET', 'uri' => '/plugins/?pg=2', 'query' => array( 'pg' => '2' ) ) ), 'Rules allows numeric pagination query ?pg=2' );

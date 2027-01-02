@@ -60,6 +60,7 @@ final class HtaccessManager {
 		}
 
 		if ( $page_cache ) {
+			$sections[] = $this->protect_cache_dirs_rules();
 			$sections[] = $this->page_cache_rules( $cache_rel_dir );
 		}
 
@@ -167,6 +168,25 @@ final class HtaccessManager {
 		}
 
 		return (bool) $filesystem->put_contents( $htaccess_path, $cleaned, FS_CHMOD_FILE );
+	}
+
+	/**
+	 * Block direct browser requests to internal cache directories (pages/ and hints/)
+	 * while allowing internal mod_rewrite hits and keeping fonts/ publicly readable.
+	 *
+	 * @return string
+	 */
+	private function protect_cache_dirs_rules() {
+		return implode(
+			"\n",
+			array(
+				'<IfModule mod_rewrite.c>',
+				'RewriteEngine On',
+				'RewriteCond %{THE_REQUEST} \s/+wp-content/cache/speedex/(pages|hints)/ [NC]',
+				'RewriteRule ^ - [F,L]',
+				'</IfModule>',
+			)
+		);
 	}
 
 	/**
